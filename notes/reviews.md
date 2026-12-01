@@ -287,3 +287,9 @@
   - Works with worker v1 or v2.
   - Tests: end-to-end 50/50 against worker v2 on a fake Airtable, including new tab / reload / forget-device checks.
 - **Garrett added as Admin** by Stephen.
+
+### 2026-12-01 · App v3: owners aren't in Results or Check-ins
+- Stephen: Garrett (now Admin) showed up as someone to review.
+- v3 leaves everyone with the Admin role out of the Results and Check-ins lists. Owners aren't reviewed. Setup still lists them, so they can get links.
+- App-only change; no worker deploy needed. `reviews.html` → v3.
+- End-to-end 50/50.
