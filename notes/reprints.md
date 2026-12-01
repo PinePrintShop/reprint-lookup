@@ -114,3 +114,5 @@ Stephen: "With Reprint Lookup in the embroidery section can we have a feature to
   - Customer search with Has DST showed 11131-A only, and its detail listed "LC logo.DST ↗ · 11131-A".
   - With Has DST off, all 3 showed, with the tag on 11131-A.
   - The worker was called once, no writes, no page errors.
+
+- 2026-12-01: use worker **v57** (Embroidery folders only; Client Provided originals are left out) rather than v56. Both need Workers Paid.

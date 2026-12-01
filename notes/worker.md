@@ -585,3 +585,9 @@ Stephen wanted Reprints to find past embroidery that has a stitch file ("only lo
   - A .dst in 10500 › Embroidery was matched to order 10500.
   - "dst notes.pdf" was left out.
   - 3 folder reads.
+
+## 2026-12-01 — v57: DST search counts Embroidery folders only
+Stephen: "Folder embroidery the customer folder is for the OG file they send." The `/proxy/drive/dst` search from v56 now counts a .DST only when it sits in an order's Embroidery folder, or in an imprint folder inside it (11131 › Embroidery › 11131-A). A .DST in Client Provided is the customer's original and is left out, and so is one loose in the order folder.
+- Needs the Workers Paid plan. The search makes more Drive calls than the free plan's 50 per request.
+- Tested in Node with Drive mocked: the Embroidery and imprint-folder files were kept; the Client Provided, loose and .pdf files were left out.
+- KV (Cloudflare's 50% warning, from reading the code): about 350–380 writes a day, almost all from the 15-minute and hourly crons saving status keys every run (health:nf, sg:last, bo:last, inv:doneset, health:inv). Proposed next: write those only when they change.
