@@ -591,3 +591,15 @@ Stephen: "Folder embroidery the customer folder is for the OG file they send." T
 - Needs the Workers Paid plan. The search makes more Drive calls than the free plan's 50 per request.
 - Tested in Node with Drive mocked: the Embroidery and imprint-folder files were kept; the Client Provided, loose and .pdf files were left out.
 - KV (Cloudflare's 50% warning, from reading the code): about 350–380 writes a day, almost all from the 15-minute and hourly crons saving status keys every run (health:nf, sg:last, bo:last, inv:doneset, health:inv). Proposed next: write those only when they change.
+
+## 2026-12-01 — v58: the DST list is saved and updated in the background
+Stephen: "it is taking a long time to read the drive" (then "probably just a big back log"). Every tap on Has DST searched the whole shared drive and walked hundreds of folders.
+- The list is kept in KV (`dst:index`). The folders already looked up are kept too (`dst:folders`), so an update only reads new ones.
+- The 15-minute cron adds .DST files changed since its last run (one Drive search with `modifiedTime >`, with a minute of overlap). It rebuilds the whole list once a day so deleted files drop off.
+- `GET /proxy/drive/dst` answers from KV right away (`cached:true`). `?fresh=1` updates it first. With no saved list yet, it builds one.
+- Same rules as v57: Embroidery folders only.
+- KV cost: about 1–2 reads and 1–2 writes per 15-minute run. That's fine on Workers Paid.
+- Tested in Node with Drive and KV mocked:
+  - The cron's full build matched 11131 and 10500 and left out a Client Provided original.
+  - A tap then made 0 Drive calls.
+  - A new file (11300) appeared after the next run, which searched only recent files and read 2 folders.
