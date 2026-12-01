@@ -34,7 +34,7 @@
 | Create order | `create-order.html` | v30 (side panel standard) |
 | Reconnect (was Sales Targets; desktop office app) | `reconnect.html` | v7 (shared side panel; totals in one strip) |
 | KPIs (desktop office app) | `pine-kpi.html` | v24 |
-| Reprints (desktop office app) | `reprints.html` | v10 (side panel standard) |
+| Reprints (desktop office app) | `reprints.html` | v11 (🧵 Has DST: only past imprints with a .DST stitch file in Drive; needs worker v56) · v10 (side panel standard) |
 | Order (desktop first; internal order status page that every app will link to) | `order.html` | v2 (simpler: status bar + blockers + big mock-ups, Open in… menu; read-only) · was v1 (imprints, line items, issues, notes) |
 | Sep Maker (desktop, art dept) | `sep-maker.html` | v61 |
 | Laser Prep (desktop, art dept: sep PSD ready for the Saati 8012 / Xitron) | `laser-prep.html` | v1 |
