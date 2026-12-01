@@ -116,3 +116,4 @@ Stephen: "With Reprint Lookup in the embroidery section can we have a feature to
   - The worker was called once, no writes, no page errors.
 
 - 2026-12-01: use worker **v57** (Embroidery folders only; Client Provided originals are left out) rather than v56. Both need Workers Paid.
+- 2026-12-01: worker **v58** keeps the DST list saved and updated every 15 minutes, so Has DST opens in about a second. The first full build runs at the next 15-minute mark after deploying.
