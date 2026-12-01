@@ -101,3 +101,16 @@ Stephen: "all of our left panels are different in each app...streamline how they
   - Each card has a 48px thumbnail, the ID badge, the customer in bold, nickname · location under it, and tags (type, screens, date, Reorder).
   - ↓/↑ keys work as before.
   - When every result is the same customer, the name repeats on each card.
+
+## 2026-12-01 — v11: Has DST
+Stephen: "With Reprint Lookup in the embroidery section can we have a feature to only look up folders that have DST files in them. This will help the dept find past ones quicker." The .DST files live in the order's Embroidery folder.
+- **🧵 Has DST** button next to Search:
+  - It shows only imprints whose order, or the imprint's own folder (e.g. 11131-A), has a .DST file in Drive. The chip counts follow it.
+  - With an empty search box, it lists the embroidery imprints of the 60 orders with the newest DST files, so the department can browse without typing.
+- Cards with a stitch file get a "🧵 DST" tag. The open imprint shows its DST files, each linked to the file and to its folder.
+- The DST list comes from worker v56 (`/proxy/drive/dst`). It's read once per session; Refresh reads it again. If the worker is older, the button explains that v56 is needed. Nothing is written.
+- Tested with mocked Airtable and worker:
+  - Browsing with an empty search showed 11131-A and 10500-A.
+  - Customer search with Has DST showed 11131-A only, and its detail listed "LC logo.DST ↗ · 11131-A".
+  - With Has DST off, all 3 showed, with the tag on 11131-A.
+  - The worker was called once, no writes, no page errors.

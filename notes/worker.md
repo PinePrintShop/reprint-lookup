@@ -572,3 +572,16 @@ AS Colour's order confirmation (their bill; LA Apparel and SLC sometimes too) is
 - 14 routes answer byte-for-byte as v54, and so does health apart from the version. The v54 suite passes on v55 apart from the version number (68/70).
 
 **Stephen deploys it:** worker-copy.html → Copy worker v55 → paste into Cloudflare → Deploy. Keep both Cron Triggers. No new secret or binding.
+
+## 2026-12-01 — v56: DST stitch file search
+Stephen wanted Reprints to find past embroidery that has a stitch file ("only look up folders that have DST files in them"). The DST files live in each order's Embroidery folder.
+- New `GET /proxy/drive/dst` route. It's read-only and gated by the Airtable token like the other drive routes.
+  - One Drive search: names containing "dst", kept only when the name ends in `.dst`.
+  - For each file, it reads the folders above it, up to 3 levels, stopping as soon as an order number is found. It reads at most 700 folders per request because Cloudflare caps sub-requests. An imprint folder like "11131-A" also gives the imprint. If no folder says, it uses the file name.
+  - Results are kept 10 minutes in memory; `?fresh=1` skips that.
+  - Returns `{ok, at, files:[{id,name,url,modified,order,imprint,folder,folderUrl}], orders, more}`.
+- Tested in Node with Drive, Google auth and Airtable mocked:
+  - A .DST in 11131 › Embroidery › 11131-A was matched to order 11131 and imprint 11131-A.
+  - A .dst in 10500 › Embroidery was matched to order 10500.
+  - "dst notes.pdf" was left out.
+  - 3 folder reads.
