@@ -226,3 +226,70 @@
   - 45/45 end-to-end checks, run against the real worker on a fake Airtable: the PIN flow, autosave and reload, send validation, results without peer names, the private answer hidden from the manager, link rotation, lockout, zero network calls in practice, and phone/iPad/desktop layout.
   - Worker unit tests: 17/17.
 - **The worker URL is assumed** to be `https://pine-reviews.stephen-dab.workers.dev`. If Cloudflare gives it another name, change `API` in the app.
+
+### 2026-11-13 · Worker deployed
+- **Stephen deployed `pine-reviews`** (`/r/version` → 1) and added the KV binding and the three settings.
+- **First admin link:** made by hand. The code was generated in the session, and only its SHA-256 went into Stephen's People row. The link itself was given to Stephen in chat only.
+- **Stephen's next step:** open the link and set a 6-digit PIN. Then send himself a fresh link from Setup (Send on WhatsApp / Copy), which retires the one shared in chat.
+
+### 2026-11-16 · First real cycles (Draft)
+- **Crews (Stephen):**
+  - Nicole: 8 people
+  - Whitney: 2
+  - Chris H: 1
+  - Mike: 1
+  - The 4 managers report to Stephen.
+- **Cycles,** opening Wed Nov 18, both due Nov 30, status **Draft**:
+  - "Q4 check-in": 16 check-ins, everyone except Stephen
+  - "2026 review": 16 manager reviews, each manager for their crew and Stephen for the 4 managers
+- **Peer reviews:** Stephen and Nicole pick pairs on Nov 17; then they get added.
+- **Plan for Wednesday:** huddle → open both cycles in Setup → Send on WhatsApp to each person.
+
+### 2026-11-16 · Email automation (draft; Stephen turns it on)
+- **Automation "Email review link, then clear it"** in Pine Reviews (`wfl5PrJtfHyGyIQMw`).
+  - **Trigger:** People › Email link is not empty, and Email is not empty.
+  - **Then:** it emails the link ("Your Pine review link", from "Pine Print Shop", with a "don't forward" note), and clears Email link.
+- **It's off until Stephen reviews it and turns it on** in Airtable.
+- Until it's on, the **Email link** button only stores the link; nothing is emailed. Whitney's link was waiting there on Nov 16; it goes out as soon as the automation is turned on.
+
+### 2026-11-18 · Base tidy-up
+- **Deleted:** the empty Chris H → Patrick peer row (its writer had been cleared). Chris H is Patrick's manager, so he shouldn't peer-review him.
+- **Already gone:** "Table 1" (Stephen deleted it).
+- **Renamed the automatic link fields in People** to plain names: Manages (from "From field: Lead"), Writes, Reviewed in. The worker doesn't use them.
+- **Checked:**
+  - no assignment rows are missing a writer, subject, cycle or kind;
+  - the email automation has 4 successful runs (Nov 16).
+- **Both cycles are Open.** 21 peer reviews assigned so far; Gia and Erik have none yet.
+
+### 2026-11-19 · Peer pairs final
+- **39 peer reviews:** every one of the 16 people gets 2–3, and nobody writes more than 3.
+- **Fixes along the way:**
+  - two of Adrianna's were re-pointed (to Nicole and Patrick);
+  - Chris H → Mike added;
+  - Whitney → Nicole removed;
+  - Jillyan → Nicole added.
+- **Annabelle moved to Whitney's crew,** so her manager review was switched from Nicole to Whitney (not started yet). Nicole now has 7 manager reviews, Whitney 3.
+- **About the third peer (told Stephen):** it moves the score by about 0.1–0.3 at most. It matters as a safety net: peer comments need 2 sent, so anyone with exactly 2 shows no peer comments if one reviewer misses it. Plan a mid-cycle check (around Nov 25) for unsent peer reviews.
+
+### 2026-12-01 · App v2 + worker v2: emailed links that break, and getting stranded at "Open your link"
+- **Emailed link didn't work (Garrett):** the email automation sends Markdown. A v1 link code is base64url and can contain "_". Two underscores turn the text between them into italics and drop the underscores, so the link no longer matches.
+  - About 1 link in 7 had 2+ underscores. That fits Whitney needing 3 emails and TeeJ needing a resend.
+  - **Worker v2** (`workers/pine-reviews-v2.js`) makes link codes 64 hex characters, which nothing reformats. `/r/version` → 2.
+  - Links already sent keep working, because only the hash is stored.
+  - **Stephen must paste v2 into Cloudflare.** Until then, use Send on WhatsApp or Copy for anyone whose email link fails.
+  - Tests: `workers/test/reviews-worker-v2.test.mjs` (17) + v1 (17), all pass.
+- **Logged out with no way back in:** v1 kept the link only in sessionStorage and wiped it from the address bar. Closing the tab, Safari dropping it, or opening a Home Screen icon saved after the wipe all landed on "Open your link".
+  - **App v2** (`pine-reviews-v2.html`, `reviews.html` now points to it):
+    - the device remembers the link (localStorage), and the PIN is still asked every new visit;
+    - the `#k=` code stays in the address bar, so Add to Home Screen keeps it;
+    - ⚙ › **Forget this device** signs out and clears the link (shared computers);
+    - the no-link screen says to use the newest link.
+  - Works with worker v1 or v2.
+  - Tests: end-to-end 50/50 against worker v2 on a fake Airtable, including new tab / reload / forget-device checks.
+- **Garrett added as Admin** by Stephen.
+
+### 2026-12-01 · App v3: owners aren't in Results or Check-ins
+- Stephen: Garrett (now Admin) showed up as someone to review.
+- v3 leaves everyone with the Admin role out of the Results and Check-ins lists. Owners aren't reviewed. Setup still lists them, so they can get links.
+- App-only change; no worker deploy needed. `reviews.html` → v3.
+- End-to-end 50/50.
