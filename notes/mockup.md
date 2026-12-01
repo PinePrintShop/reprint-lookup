@@ -3503,3 +3503,593 @@ and the picker offered nothing.
 - Tested with Stephen's file: v271 offered nothing ("Art 63.8 × 64.7″"); v272 offers the rust colour, ticked, see-through
   preview, "Print 62.7 × 61.7″". A 4-artboard proof sheet PDF opens exactly as with the old picker. No errors.
 - The file is drawn about 3× size (68″ artboard), so set the print width (e.g. 20–22″) after it opens.
+
+## 2026-11-16 · v273: the files for seps (art department feedback)
+**Feedback:** save the production files in Client Provided › For Proof, not Seps ("it gets a bit confusing / cluttered"). Shorter names: "IMPRINTID-PRINTNICKNAME-LOCATION (ex. 11159 - 11159B-…-BACK)". Raster files "slightly off on the sizing", almost all of 11172 needed adjusting. Art under 300 dpi wasn't being flagged.
+
+**Changes**
+- **Where:** attaching a proof saves each imprint's layered PSD (or vector .ai) to **Client Provided › For Proof**.
+  - No For Proof folder: Client Provided.
+  - Neither: Seps › working files, as before.
+  - Our own older copy with the same name still goes to the Drive trash.
+- **Name:** `<order> - <imprint ID>-<print nickname>-<location>.psd`, e.g. `11159 - 11159B-NICKNAME-BACK.psd`. No `_setup`.
+  - The nickname is the imprint's Print Nickname. If that's empty, the File Name without the order # in front; if both are empty, "ART".
+  - The location is written out (LEFT-CHEST) and isn't repeated when the nickname already ends with it.
+  - "Download setup PSD" uses the same names.
+- **Size:** two causes.
+  1. A size read from the file was rounded to the nearest ¼″, and the PSD was made at that. It's now kept to 1/100″.
+  2. The PSD's resolution was rounded to a whole ppi. 11172-G's file: 2565 px at "201 ppi" = 12.76″ for a 12.75″ print. It now has its exact ppi (201.18), so it opens at 12.75″.
+- **Under 300 dpi:**
+  - "Low-res" now means under 300 dpi at the print width; it was under 250. 295 and up counts as 300. "Mockup only" stays under 150.
+  - The Drive message lists each file under 300 ("11172-G: ~201 dpi at 12.75″, under 300").
+  - 250–299 dpi used to pass as print ready.
+
+**Tested** (Playwright, mocked Drive and Airtable):
+- Names come out as `11159 - 11159B-<NICKNAME>-BACK`.
+- Dpi: 201 and 275 are Low-res; 296 and 300 are print ready.
+- The 2565 px / 12.75″ PSD reads 201.18 ppi = 12.750″.
+- With Client Provided, the upload goes to For Proof; without it, to Seps › working files.
+
+## 2026-11-16 · v274: files for seps in Seps › Production Files
+Stephen: "can we look at maybe also creating a new folder in the seps folder for production files and all of these get stored there?" He chose Seps › Production Files instead of v273's Client Provided › For Proof.
+- The layered PSD / vector .ai for each imprint goes to **Seps › Production Files**.
+- If the order doesn't have that folder, it's made (worker v51, `drive/mkdir`). New order folders get it from the worker.
+- Before worker v51, or if making it fails, the files go to Seps › working files (as before v273).
+- No Seps folder at all: Client Provided › For Proof (v273).
+- Names, the exact size and the under-300 dpi note are as in v273.
+- **Tested** (Playwright, mocked Drive):
+  - The folder exists: saved there.
+  - It's missing: one mkdir, then saved in the new folder.
+  - Old worker: saved to Seps › working files.
+  - No Seps folder: saved to Client Provided › For Proof.
+
+## 2026-11-16 · v275: the customer's own vector file in Production Files
+Stephen, on 11159-A: "why this vector ... is doing this with the black background vs the background just being a solid color that is locked in layers". The screenshot was the production file Mockup Maker made.
+- **What happened:** the customer's .ai has a "bg" layer (one plain rectangle) and a "design" layer. Mockup Maker rebuilt the file by placing the customer's page in a new PDF, which drops Illustrator's own data, so:
+  - the layers became one "Layer 1";
+  - Illustrator opened it with the background as a compound path, the lettering punched out and the insides of the letters as loose black pieces.
+- **Change:** when the art came from an .ai / .eps / .pdf, wasn't cropped or turned in Mockup Maker and no ink was changed, Production Files gets **the customer's file itself**, byte for byte, renamed `<order> - <imprint ID>-<nickname>-<location>.ai`. That means layers, the locked background and every artboard (11159's file holds both the left chest and the back).
+  - If the approved look differs (background dropped, layer hidden), the setup PSD goes with it, as before.
+  - If an ink was changed, the rebuilt file is still made (it carries the new ink), and its layers are still lost.
+- **Tested** with 11159's file (Playwright, scratchpad only):
+  - As opened: the original, identical bytes.
+  - Background dropped: original + PSD.
+  - Ink changed: rebuilt file.
+
+## 2026-11-16 · v276 · Shorter file names; the setup PSD at 635 ppi with smooth edges
+Stephen: shorter names for the files for seps, and "can we explore doing that 635dpi and smooth the edges when creating the setup file".
+
+**Names** (file names only; Airtable keeps the full Print Nickname)
+- Dropped from the nickname: ink counts (1C, 4CLR, 2-COLOR), dates (OCT2026, NOV-26, 2026, 11-16-26, 2026-11-16, 111626) and words that repeat the location or name the product (DANA / BANDANA on a bandana, TEE, HOODIE, CREW, HAT…, FRONT / BACK / LC / LS when that's the location).
+- The first word always stays, so a name is never emptied (a nickname of just `2C` stays `2C`). A year after OF / CLASS / EST / SINCE stays (`CLASS-OF-2026`).
+- `SUNNY-CAFE-2C-DANA-OCT2026` on a Bandana → `11212 - 11212A-SUNNY-CAFE-BANDANA`. `ARTISAN` on the Back → `11159 - 11159B-ARTISAN-BACK` (unchanged). 16 made-up nicknames tested.
+
+**Setup PSD**
+- Was: made from the app's working copy of the art (4000 px at most), so a 20″ bandana came out 3729 px at 186 ppi, edges in stair steps.
+- Now: always 635 ppi at the print width (20″ = 12700 px), resolution 635 in the file so it opens at the print size. Same layers: the Inks group (one layer per ink, same names; the ink's colour with its coverage as see-through) and Approved art on top, plus the flattened copy.
+- How: a Web Worker writes the PSD one row at a time; no full-size canvas is made (one 12700 px canvas is ~650 MB). Each pixel goes to its nearest two scanned inks (as the recolour does). Solid inks are blurred ~1 source pixel, scaled up and cut at 50% (Laser Prep v1's smoothing): crisp, smooth edges. Gradients, halftone dots and photos keep their tones (resized only): per ink, the places with tones are found and only the rest of that ink (its lettering, outlines) is cut. Photo-like art: Approved art is a smooth resize of the picture itself.
+- Where the pixels come from: vector art (.ai / .pdf / .eps opened as is, also with the background dropped) is drawn straight at 635 by pdf.js, 256 rows at a time. A PNG / JPG that was shrunk to 4000 px is read again at its own size (up to 40 MP). Everything else: the art as the app holds it.
+- The vector files themselves are unchanged (the customer's file, or the rebuilt .ai). The PSD only goes with them when it did before (background dropped, an ink erased…).
+- Layer pixels are ZIP-compressed (as ag-psd's "compress" option writes them; not yet opened in Photoshop); the flattened copy is RLE, as Photoshop wants.
+- Limits: over 30,000 px a side or 330 megapixels, it's made at a lower ppi and the message says so. If the worker fails, v275's PSD is made instead.
+- Under 300 dpi still means the art itself: "11300-A: saved at 635 ppi with smooth edges, but the art is ~186 dpi at 20″, so fine detail stays soft — the real art file is better".
+- Download setup file shows "Saving… 45%" while it works.
+- **Drive:** the worker takes uploads up to 25 MB (held in memory; the app stops at 24 MB). Spot-colour bandanas came out 13–19 MB. Over 24 MB (photo-like art: 206 MB at 635 in the test), Drive gets a copy at the highest ppi that fits and the message says "went at 193 ppi: at 635 it's 206 MB, over the 24 MB upload limit (Download setup file gives the 635 ppi one)". The worker wasn't changed.
+
+**Tested** (Playwright, Chromium, mocked Airtable / Drive; made-up art only), 20″ bandanas at 186 ppi:
+
+| Art | Time | Memory added | File (v275 → v276) |
+|---|---|---|---|
+| 1 ink | 8 s | ~75 MB | 2.9 MB at 186 ppi → 13.0 MB at 635 |
+| 3 inks | 15 s | ~240 MB | 6.1 → 15.4 MB |
+| 6 colours (scanned as 5 inks) | 20 s | ~225 MB | 7.9 → 16.6 MB |
+| 1 ink + gradient + halftone dots | 12 s | ~110–170 MB | 6.3 → 18.9 MB (tones kept) |
+| 6000 px PNG (300 dpi, read again at full size) | 10 s | ~175–265 MB | 3.6 MB at 200 ppi → 13.0 MB at 635 |
+| vector PDF, background dropped | 20 s | ~230 MB | 6.1 MB at 174 ppi → 15.3 MB at 635 |
+| 4″ vector left chest | 1 s | ~60 MB | 1.0 → 0.8 MB |
+
+- Memory is all of Chromium's processes, peak minus before. The page stayed responsive (the work is in the worker).
+- Every PSD read back by ag-psd, psd-tools and a separate Python reader: 12700 × 12700, 635 ppi = 20.000″, layer names and order as v275, ink layers pure 0 / 255 alpha, the inks add up to Approved art exactly; the halftone one keeps 6.5 M in-between pixels.
+- Not yet tried: opening one in Photoshop and placing it in Illustrator; a real customer PSD over 4000 px (big PSDs are still read at 4000 px, so they don't get the full-size path).
+
+## 2026-11-16 · v277 · Art-only .ai for template files; the 635 PSD without soft streaks
+Stephen: the setup PSD for a job whose art came from a vector .ai had blurred streaks along edges and thin dark slits where shapes meet (the .ai was clean). Then: "can we build a new .AI with just the Art File....art dept can always come back and open a clean template if they need....this is really just a production file for the sep template".
+
+**Why the PSD was soft**
+- The .ai is Pine's art template: an Artwork layer plus template layers (print areas, zones, registration, notes, size tags, the adjuster), most of them hidden in the file.
+- The layer picker passed the file's own hidden layers on as "hidden", which marked the art as changed in the picker. Then:
+  - no plain vector file was possible, so Production Files got the customer's .ai + a PSD (v275's rule);
+  - v276 only drew the PSD from the vector for art opened unchanged, so the PSD came from the app's ~150 ppi copy, scaled up 4×.
+- v276's tone finder took thin slivers and the bits of fine lines for halftone dots (any blob ≤ 30 px) or gradients. Those were kept soft and scaled up: the streaks. The slits were soft edges where the art met the background.
+
+**Setup PSD**
+- Vector art: drawn from the vector by pdf.js at 635 in every case it can be:
+  - with the layers as picked (kept on the art; art opened through the picker before v277 has to be opened again);
+  - a background dropped (in the picker or with "Art has a solid background") taken out by its colour;
+  - measurement marks taken out, inks recoloured or erased.
+  Each pixel goes to one ink or to nothing, cut at 50%: crisp edges.
+- Only art turned, thickened, filled in, in pieces or upscaled in the app, or a pdf.js failure, still uses the app's copy, and the message says why ("PSD made from the app's copy of the art, not the vector: …").
+- App's copy (PNG / JPG / PSD art): tones only where there's a real area of them: a gradient (mid-tones 3+ px from any solid edge, at least 0.25 sq in, mostly more than 5 px in from its own edge) or a halftone (25+ dots close together, at least 0.25 sq in). Spot art with no such area is cut everywhere.
+- Spot art: each pixel goes to exactly one of the inks, the tones there, or nothing (the biggest smoothed coverage). Where two inks meet there's no gap and no overlap.
+
+**The art-only .ai** (files with template layers)
+- Production Files gets a new .ai with only the art, instead of the customer's whole template:
+  - kept: the art layer(s), plus any other layer left ticked in the picker that isn't a template layer;
+  - everything drawn inside the other layers is taken out, in nested forms too. The drawing state around it stays, so the rest draws exactly as before.
+- What's in it:
+  - the file's own paths, text, fonts and colour spaces (spot colours keep their names);
+  - one group (form) per ink, in the order they're first drawn;
+  - the art's box at print size, as v146's rebuilt .ai; no layers.
+- When the inks are drawn in turns (one ink, another on top, the first again), it's one group in the file's order, so the look can't change, and the message says so.
+- Ink changes are made on top, as v146 does. A spot colour can't be changed in the .ai: the message says so, and the PSD has the new ink.
+- The PSD next to it is drawn from the same art-only page.
+- Picker: such files now open with only the art ticked (pine-ai-parts.js?v=277, `artLayers` option). Template layers can still be ticked on for the mockup; they never go into the .ai or the PSD.
+- A template .ai that Mockup Maker rebuilt before v277 (its layer list was lost, so every template layer showed) opens without the template layers.
+- Files without template layers (a customer's own layers, e.g. "bg" and "design") keep v275's original, byte for byte.
+
+**Tested** (Playwright, Chromium, mocked Airtable / Drive; synthetic art, plus two real template files Stephen sent, tested locally and not kept):
+
+| Art | PSD v276 → v277 |
+|---|---|
+| Real template .ai (20″, 1 spot ink) | from the 150 ppi copy, 1.5 M soft pixels, 31 MB, 14 s → from the vector, 0 soft pixels, 22 MB, 9 s |
+| Vector, black + cream, background dropped in the picker | from the copy (stair-stepped) → from the vector, crisp |
+| Vector, background dropped + ink recoloured | from the copy → from the vector |
+| Raster, black + cream (186 ppi) | cream "solid + tones" (soft bits) → solid; 0 overlap, 0 gaps |
+| Halftone + gradient test art (v276's) | tones kept (8.69 M in-between pixels, as v276) |
+
+- Ink layers are pure 0 / 255 for spot art; no pixel is in two inks; no gaps inside the fully inked square.
+- Art-only .ai:
+  - rendered by pdf.js, it matches the original with only the art layer showing, pixel for pixel (0 different pixels at 1400 px wide), on both real files and the synthetic one;
+  - no OCGs and no layer marks are left; the spot Separations are still there;
+  - the synthetic file (2 spot inks + black, a nested form) came out as 3 groups, 1 per ink, and its interleaved version as 1 group.
+- Not tested: opening the new .ai in Illustrator (the groups and spot names should come in as they do from any PDF), and the PSDs in Photoshop.
+
+## 2026-11-16 · v278: the background drop keeps light inks close to the background
+- **Stephen** (a badge logo, cream outline and lettering on white): "is this asking a lot for the background removal? it is removing a lot of the tan".
+- **Cause:** "Art has a solid background — drop it" (at the edges) took every pixel within about 14 (Lab distance) of the corner colour that it could reach from the edge. Cream (about #EFE2CD) is just under 14 from white, so the outer cream ring was taken as background, and through it the inside and the cream lettering. Only the gold leaves and the tan text survived.
+- **Fix:** when the art has a solid area of a colour that close to the background (real ink, not just soft edge pixels: at least 0.2% of the art), the drop is tight (about 5). The pixels right next to the dropped area that are between 5 and 14 become partly see-through by how far they are from the background, so edges stay smooth. Art without such a colour drops exactly as before (tested: a black logo on white gives the same result as v277).
+- **Inside white:** "at the edges" only takes the background it can reach from the edge, so the white inside the ring stays (it would print as white). To drop it too, tick "everywhere". That option already kept the cream in v277.
+- **Tested** on the logo Stephen sent (local only): v277 kept 328 light cream pixels, v278 keeps 55,767 (ring, divider lines and lettering). "Everywhere" is unchanged.
+- The setup PSD follows the same mask, so the 635 file keeps the cream too.
+
+## 2026-11-17 · v279 · The base in the setup PSD; the colours' order
+**Base in the setup PSD.** Stephen: "the base should download as well in the setup file correct? can you check that in the mockup creator". It didn't: since v145 the PSD left the proof's BASE chip out, so no base layer was ever written.
+- When the proof shows a BASE chip, the PSD's Inks group gets one more layer:
+  - named as the chip. The chip always reads `BASE`: every base name (1/2 BB, EZ WHT, 1/2 BLOCKER, UNDERBASE…) and the automatic base on a dark garment become one `BASE` chip (inkChips, since v65 / v201);
+  - at the bottom of Inks, under the colours; white (#ffffff);
+  - its mask is the union of the ink layers' masks: on the same 635 grid with the same cut, so it lines up exactly (0 / 255 for spot art). Not choked: seps choke it.
+  - Erased inks aren't in it (they aren't ink layers). With one ink, the Inks group is still made, so BASE and the ink are separate layers.
+- Same in all three PSD paths: vector drawn at 635, the raster path and v145's fallback.
+- No BASE chip: the PSD is byte for byte v278's. The .ai / original file and the other outputs are unchanged.
+- Download setup file and the Drive message list the layers when there's a base: "…psd layers: Approved art · Inks: 186OW, 116OW, BASE (white, under the inks)".
+
+**Colour order.** Stephen: "we need to be able to adjust the order of the colors".
+- Colours tab › **Order on the proof**: drag a colour, or use its ↑ / ↓ buttons (the focus stays on the moved colour, so ↑ ↑ walks it up). It shows when the proof has 2 or more colours. BASE isn't in the list: it stays first on the proof and at the bottom of the PSD.
+- **Per imprint**, as the Pantone field is (the same colour with or without OW counts as one, so the order holds on every garment).
+- The order sets:
+  - the proof's chips, left to right;
+  - the setup PSD's ink layers (the first on top);
+  - the imprint's Pantone field (`fldzEbYXESOVnYrtw`), when the chips come from it: the same pieces and separators, in the new order (`186, 116 + BLK` → `BLK, 116 + 186`). One save, 1.2 s after the last move. Practice: nothing is saved; the message says what would be.
+- Before this, Mockup Maker never wrote the Pantone field. It now does, but only the one field on the one imprint and only when the order changes.
+- When the chips don't come from the Pantone field (recoloured art, a sep's films, the file's spot colours), or it is one piece with no commas (`186 116 BLK`), the order is kept with the job but not written to Airtable.
+
+**Tested** (Playwright, Chromium, mocked Airtable; synthetic 4″ art):
+- Base, on a black tee (Pantones 186, 116):
+  - raster with 2 inks, raster with 1 ink, raster with 116 erased, vector with 2 inks, vector with 1 ink;
+  - each through the 635 path and v145's fallback;
+  - read by ag-psd, psd-tools (`python3 -I`) and our own reader. In every one, BASE is the bottom layer of Inks, white, and its alpha equals the union of the ink alphas pixel for pixel. The 635 ones are 0 / 255.
+  - Next to v278's: the ink layers, Approved art and the flattened copy are identical; BASE is the only new layer.
+- No base (white tee): the PSDs (635 and fallback, raster and vector) and the vector file are byte for byte v278's.
+- Order, 3 inks (186, 116 + BLK): ↑, then Enter, then a drag → BLK, 116, 186 on the proof and in the PSD (BLK on top, BASE at the bottom).
+  - Requests: exactly one PATCH (`BLK, 116 + 186`); everything else is the same as v278's.
+  - Practice: no writes.
+  - Seven Pantone texts tried (commas, +, new lines, " / ", a base piece left in place, extra spaces kept).
+- Download toast checked: "… — 11300 - 11300A-TEST-FRONT.psd layers: Approved art · Inks: 186OW, 116OW, BASE (white, under the inks)".
+- Not tried: opening a PSD with a base in Photoshop; the Drive upload message (it uses the same wording, not run).
+- Checked 2026-11-17: no Airtable automation watches Imprints › Pantone (fldzEbYXESOVnYrtw), so the reorder write triggers nothing.
+
+## 2026-11-17 · v280 · A bigger Visual center warning, on page 1 and the close-up
+Stephen: "With mockups that have a visual center can we make a bigger blue text warning to pay attention. Or maybe add it to the closeup as well". Since v261 the Visual center note was an ordinary proof note, on the close-up page only.
+
+**Page 1:** each print with the Visual center note gets a warning, bigger and bolder than the fixed blue line ("PLEASE NOTE: PRINT SIZE IS SHOWN TO SCALE…") and in its blue (#00a0df), with a blue bar on its left:
+- `VISUAL CENTER — FRONT:` (13 pt, Black weight), then `PRINT IS PLACED 0.4" TO THE WEARER'S LEFT OF THE GARMENT'S TRUE CENTER` (10.5 pt bold).
+- The inches and the side are the note's own (`noteText`'s rounding and `wearerSide`, so a back print says the wearer's side right). A print on true center gets the plain wording.
+- The print is named by its location (FRONT, BACK, FULL FRONT…). Front and back both with the note: two warnings, stacked.
+- Where it goes:
+  - Garment template (screen print, hats): the left column, right above the fixed blue line. With a tag section (the left column is the tag's): across the bottom, under the blue line and the info blocks.
+  - Embroidery: the bottom of the left column, over APPROVED, when the info blocks fit above it (they shrink first). Otherwise the strip under the garment, over the sew-out boxes (the notes then go under it).
+  - Bandana: under the colours (or the semi-opaque swatches); when that column is full, the strip right of the bandana.
+  - It shrinks only when it has to, never under 9 pt.
+
+**Close-up:** the same warning under the header, bigger (20 pt heading, 15 pt line, centred), not in the notes' style. The print's other notes follow under it as before, then the drawing, which moves down and gets a little shorter to make room. On the drawing:
+- a thin dashed blue line at the garment's true center, labelled TRUE CENTER;
+- a dimension arrow from it to the art's center, with the inches (e.g. `0.4"`), above the art when there's room.
+- On a light blue fabric the marks get a thin white edge so they still read.
+
+**Taking the note off** (✕, True center, typing 0 in Off center, dragging back to center) takes the warning, the line and the arrow off.
+
+**Unchanged:** prints without the note, and tags (no close-up page, so their notes stay on page 1 as before), are pixel for pixel v279's.
+
+**Visual center applies to:** front/back prints on garments (screen print and embroidery). Left chest has no Visual center button (v86), nor do bandanas and hats, but the note can be picked from the drop-down on any print and the warning follows it.
+
+**Tested** (Playwright, Chromium, mocked Airtable, practice, synthetic art):
+- A white tee with a front (Visual center 0.4375 → "0.4"") and a back; a black tee whose back got it from the Visual center button (1.3125 → "1.3" TO THE WEARER'S RIGHT"); embroidery left chest + back (−0.3125 → "0.3" … WEARER'S LEFT"); a bandana (1″); a cap (0.25″); a light blue tee; a front with two more notes; a front on true center (plain wording); a tee with a size tag.
+- The proof PDF of each made and rendered to PNG.
+- Without the note: every page pixel for pixel v279's. With it: only page 1 and that print's close-up differ (the other print's close-up is identical).
+- ✕, True center, a drag back to center and typing 0: each brings page 1 and the close-up back to pixel for pixel v279's.
+- No writes, no errors.
+
+## 2026-11-17 · v281 · Pick up brings the proof back exactly
+Stephen: "when mockup creator picks back up it sometimes doesn't save the colors selected etc". (The second half, the outsourced art department editing proofs, is dropped: they work from the proof PDF in Drive, so no Drive autosave or sharing was built. The Drive copy is still written at attach, as before.)
+
+**Cause of the lost colours.** The ink changes (recolours, erases, names, merges) are tied to the scan's list of colours, and on Pick up they only came back if the art scanned to exactly the same list. Colours added with "+ Add colour" (v249) weren't saved, so the scan came back shorter and every ink change on that print was dropped silently. A setup saved before the scan had finished kept no ink changes at all. Reproduced on v280 with a 3-colour print plus one added colour: 286 / BLK / 347 before, 186 / BLK / 2388 after Pick up. v281: the same both times.
+
+**What a job keeps** (L = this computer, D = the Drive "… Mockup Maker setup.json" written at attach, R = brought back by Pick up)
+
+| Setting | v280 L / D / R | v281 |
+|---|---|---|
+| Art pixels, crop, background drop, width, turn, fill in, pieces, vector file | yes / yes / yes | same |
+| Colours added with "+ Add colour" (`a.picked`) | no / no / no, and it voided every ink change | kept, restored |
+| Ink changes per line (RECOL), erased inks, ink names / merges (`a.ed`) | yes / yes / only on an exact scan match | restored; a scan that isn't an exact match takes them by colour |
+| Ink changes when the scan hadn't run at save time | not restored | restored |
+| Inks added to the proof (EXTRA_INK), colour order (INKORD), base (UBASE), DC / EZP / OW by hand (INKTYPE), effects (FX), "Colors will be determined by Separation" (SEPDET), ink swap | yes / yes / yes | same, and a pick-up's value replaces a stale one on this computer |
+| Proof notes (DISC), Visual center (note + offset), placement (PLACE, PLACE_L per garment), placement text (PTEXT, PTEXT_L), opacity, hat curve, method / patch / emb style | yes / yes / yes | same (stale values replaced) |
+| "Don't drop the background" (unticked) | no: Pick up dropped it again on transfers | kept |
+| Thickened lines: the original (for "Back to the original lines") | no | kept |
+| Upscale / trace: the original, the SVG, its note in the quality line | no (canVector could then use the vector) | kept |
+| Template .ai: art-only info (`_tplv`, v277) | not looked up after Pick up, so no art-only .ai | looked up again |
+| Customer's layout picture (REF) | no | kept |
+| Sleeve move / turn (SLVF), size per line, body length, typed-in garment, extra pages, sew-out photo | yes / yes / yes (local values won over the job's) | the job's values win |
+| Own garment photo, stand-in / typed-in garment | yes / yes / yes | same |
+| Own garment photo of a garment with its own record, not saved to it ("Save photo") | no | kept |
+| Garment marks: collar line, sideways nudge, hem, shoulder point and its offset, photo crop, person's height | this computer only (per garment, localStorage) / no / no | kept with the job for that garment, restored |
+| Close-up background (fabric / flat), garment kind, accessory width, bandana size and colour, promo bandana options | no / no / no | kept, restored |
+| Other lines of the order sharing the prints | only the line opened; a print came back as saved on that line, even if it was changed later on another line | every line: each print from the newest setup that has it, each line's own size, garment and marks from its own |
+| PSD layer switches, the pdf.js layer picker list | no (the picture is saved as composed) | same; the art looks the same but the switches aren't there |
+
+**Timing fixes**
+- A change made less than 2.5 s before closing the tab was lost (the save waited 2.5 s). Now saved at once on pagehide / visibilitychange, on switching line and on switching order. Switching line inside the 2.5 s also dropped the save.
+- Restored art was rebuilt before it was placed on its imprint, so the rebuild used the open print's method: an embroidery or transfer print with its background dropped came back different. Now placed first, then rebuilt.
+- A save that finished after the line or order changed could read the new line's art (the art lookup follows the open line). The line's art, size and pages are now read when the save starts. "Attach to all lines" saved every line with the open line's own art and size.
+
+**On this computer** a setup is now `{light, blobs}` (the settings with each picture as `ref:<id>`, and the pictures once each). Older setups (v55–v280, on this computer or on Drive) still open. The Drive file is the same single file as before, now with the new settings.
+
+**Tested** (Playwright, Chromium, mocked Airtable and mocked worker Drive routes, synthetic art; `scratchpad/mk281/t281.js`, `t281x.js`, `tlegacy.js`):
+- Every setting in the table set on an order with two lines (white tee; black tee turned into a typed-in brown hoodie with its own back art) sharing a front, a back and a left sleeve. Then: the page closed and opened again → Pick up; and a fresh browser → Pick up from the Drive setup.json written by attach. Both: settings identical, colour chips identical, **18 / 18 proof pages pixel-identical**. The same test on v280: 8 / 18 and 4 / 18.
+- Colours (Stephen's case): identical after Pick up (v280: lost).
+- A change 0.3 s before closing the tab: kept (v280: lost).
+- Practice: picked up; 0 Drive writes, 0 Airtable writes.
+- Requests for open → art → colours → attach's setup → a fresh browser picks up: the same as v280's.
+- Setups saved by v280 (this computer and Drive) open in v281.
+- Not tested: PSD art with layer switches, a real template .ai, upscale / trace and thicken round trips, sew-out photos.
+
+## 2026-11-17 · v282 · An editable proof for Illustrator
+Stephen: the outsourced art department opens Mockup Maker's proof PDF from Drive in Illustrator to make adjustments, but each page is one flat picture, so nothing is editable.
+
+**What's new:** beside every proof, "`<proof name> (editable).pdf`" (e.g. `V2 11300-AB | 5000 (editable).pdf`). Same pages, same size, same look, but built from separate pieces, grouped per page.
+- **Attach** (and Attach to all): saved next to the proof in Drive (the order's Proofs folder). It replaces the older editable copy the same way the proof replaces the older proof (V-number or the proof taken off the line); Undo puts those back too (not tested). If it can't be made or saved, the yellow Drive warning says so; the proof itself still attaches.
+- **Download PDF:** the proof, then the editable copy as a second file.
+- **Practice:** nothing uploaded (the toast says "proof and its editable copy not uploaded").
+- Airtable still gets only the normal proof. The normal proof is unchanged, pixel for pixel.
+
+**How:** the page code is not copied. While the editable copy is made, each page's canvas is swapped for a recorder (`pageCv`). The recorder still draws on a canvas (at 2×, so prints shaded by the photo come out at 300 ppi) and also writes down every call as a PDF object (pdf-lib, low level). Layout stays in one place, so the two PDFs can't drift apart. Anything the recorder can't write as an object (a gradient, a shadow, an unusual blend) is cut out of the canvas as a picture of just that piece and logged in the console ("editable proof:"). In the tests, nothing needed this.
+
+**Groups per page** (Form XObjects; Illustrator should show each as a group), in drawing order: Background, Logo, Layout pieces, Approved, then per side Garment · FRONT, Art · 11300-A, then Garment · BACK, Art · 11300-B, Center line, Visual center, Distances, Fabric, Sew-out, Swatches, Picture (extra pages), and finally Chips and Text. Text and chips go last unless something drawn later covers them; then they stay in place.
+
+| Piece | In the editable PDF |
+|---|---|
+| Page white, rules, fabric strip, APPROVED box, sew-out boxes, warning bar, center line, distances, Visual center TRUE CENTER dashed line and arrow | vector |
+| All text (Proof, Order #, fine print, garment, headings, Width / Height / Placement, notes, blue notes, Visual center warning, APPROVED, chip labels) | real text, Helvetica / Helvetica-Bold / Oblique (standard fonts, not embedded). The proof never used Poppins, so nothing changes there. The Black weight (Visual center heading) is Helvetica-Bold, as the canvas draws it. |
+| Colour chips | vector squares (outlined when light) + text, in the Chips group. The Supacolour logo is a picture. FULL COLOR's gradient bar would be cut out as a picture (not in the tests). |
+| Pine logo | the white logo as a picture (300 ppi, transparent) on the vector black square |
+| Garment photo | its own picture at its own resolution (no more than 300 ppi at the placed size), JPEG, clipped to its slot. A widened photo is 3 strips; an overlapped one is the cut-out with transparency. |
+| Drawn stand-in shirt, cap stand-in | vector |
+| Bandana (generated picture) | picture |
+| Print on page 1 / Colorways | its own picture with transparency at 300 ppi. This is how the print looks there: shaded by the photo's folds, stitched, curved round a hat, or on the sleeve. When drawn flat (no photo), it's the vector art (below). |
+| Print on a close-up and the tag section | **the customer's vector page** when the art came from a vector file (the setup .ai's own: art-only when the file has template layers (v277), else v146's with the ink changes), placed at its exact spot and size. Otherwise the art picture at its own resolution (≤ 300 ppi at the placed size) with transparency. Flat art is lossless; photo-like art is JPEG colour + an exact alpha mask. |
+| Sew-out photo, extra-page pictures | pictures |
+
+**Sizes** (synthetic jobs): 50–130 KB for tees, hats, tags and extra pages (the normal proof is 215–410 KB), 613 KB for a bandana (the generated bandana picture), and 3.5 MB for the worst case: two 12″ photographic prints made of pure noise (normal proof 715 KB). Making it takes 0.2–0.7 s (3.3 s for the noise prints).
+
+**Tested** (Playwright, Chromium, mocked Airtable + the worker's Drive routes, synthetic art and a synthetic flat tee photo; `scratchpad/mk282/t282.js`, `t282a.js`, `ana.py`):
+- 11 jobs, 29 pages: tee front + back with raster art; the same with vector (PDF) art; the drawn stand-in shirt (vector + raster); embroidery left chest + back (with sew-out boxes); bandana with semi-opaque swatches; cap on a photo (curved print) and the cap stand-in; a size tag; an extra page with two pictures; photo-like art; Visual center (light blue tee, warning, close-up TRUE CENTER line and arrow, plus a second note).
+- Each editable PDF rendered at 150 dpi (pdftoppm) against the canvas page. Close-ups: 99% of pixels within 0–4 levels (28 with the photo-like art, which is JPEG); the rest are glyph edges (max 224–255, 0.5–0.6% over 64). Page 1: mean 1.6–2.5 levels, 0.8–1.1% over 64 (glyph edges and photo resampling). The normal proof's own JPEG is further off the canvas: mean 2.4–3.8 on page 1.
+- pdftotext reads the order number, Placement, Width / Height, APPROVED, the fine print, notes and the Visual center warning.
+- Structure (pikepdf): every page's content is only Form XObject groups (5–12 per page). Pictures are image XObjects inside them; vector art is a Form XObject (the embedded page) inside its Art group.
+- Normal proof: every page canvas and its JPEG identical to v281's (29 / 29).
+- Attach: the proof and "(editable).pdf" uploaded to Proofs. Attach again: V2 of both uploaded, and the first proof and the first editable copy moved out (Drive trash in the mock, which has no "unused" folder). Practice: 0 Drive uploads, 0 Airtable writes. Download PDF: 2 files.
+- **Not tested:** opening it in Illustrator (not available here): how it names the groups, and Helvetica substitution on a computer without Helvetica. Also not tested: real vendor photos and real customer .ai files (template layers), Attach to all lines (same per-line code), Edit PDF and sticker proofs (no editable copy there).
+
+## 2026-11-17 · v283 · Handles in front
+Stephen (tote 11221, Econscious EC8056 Natural, the art drawn over the straps): "when things have handles can we figure out how to get it placed like this where the image feels behind the handles".
+
+**The tool:** "Handles in front" on the mockup's bar (next to Keep print size; it shows when the line has a garment photo, any kind: totes, backpacks, drawstring bags, aprons). It opens the photo big:
+- **Wand** (W): click a strap. It fills out from the click over the strap's colour (Tolerance, 30 to start) and stops at edges, so a strap the same cream as the bag still stops at its outline or shadow. Click more straps to add; Alt-click takes a part off. Moving Tolerance redoes the last click.
+- **Brush** (B): paint to add, Erase (E, or hold Alt) to take off; Size with the slider or `[` `]`.
+- Undo (Ctrl+Z, 12 steps), Clear, Fit (0). Wheel zooms at the pointer; Space-drag or right-drag moves the photo. Enter = Done, Esc = Cancel. Front / Back when the garment has both photos.
+- The selection shows in yellow with a black edge.
+
+**How the wand decides** (`hdWand`): the photo softened (3 × 3) and its edge strength (Sobel, strongest channel). From the click: neighbours within Tolerance of the clicked colour AND under an edge limit. The edge limit follows the fabric's own texture round the click (2.2 × the 75th percentile of edge strength within 25 px, never under 6, scaled by Tolerance), so canvas weave doesn't stop it but a strap's outline does. The softening stops the fill ~2 px short of the edge, so it then grows 2 px (near the colour) and up to 2 px more into the strap's own outline (edge pixels only); small holes (stitching, specks: under 2% of the pick) are filled. A fold across a strap is an edge too: click again past it, or brush.
+
+**Kept:** the mark is a mask at the photo's resolution, as 1-bit run lengths (varints, base64: ~9 KB for the test tote's strap loop). Per garment photo (brand, style, colour, side) on this computer (`pine_mk_handles_v1`, like the collar / hem marks) and with the job (`gcal.handles` in the setup and the Drive setup.json, v281), so Pick up brings it back and every job with the same garment photo on this computer gets it. A mask that doesn't fit the photo's shape (a different photo) is ignored. Nothing in Airtable.
+
+**Drawing:** wherever the art is drawn on the photo (the mockup, page 1, colorways, the mockup pictures), the art is drawn as before, then the photo is drawn again exactly as the garment was (same picture, transform, widening, crop) on a layer the size of the straps, kept only where marked (1 px soft edge), and put over the art. Inside the straps the pixels are the photo's own, so the print's shading doesn't show through. The guides and sizes on the mockup are drawn after the straps. Close-ups are unchanged (flat art). Sleeve prints on the front photo are drawn after the straps (not put behind them).
+
+**Art over the handles** (beside the button, and in the tool): per garment line, kept with the job (`lineOpt.hOver`). On: the art goes over the straps as in v282.
+
+**Editable proof (v282):** the straps are their own group, "Handles" (a picture with transparency), right above "Art · …".
+
+**Tested** (Playwright, Chromium, mocked Airtable + the worker's Drive routes, a synthetic tote photo: cream body, a cream strap loop with a 2 px darker edge and a soft shadow crossing a 10″ print, light weave noise; `scratchpad/mk283/t283.js`, `t282s.js`):
+- Wand, one click on the strap: IoU 0.985 against the known strap mask (148 px outside it, all on its edge). With a fold across the bag: 0.77 after one click, 0.96 after clicking below the fold on each strap.
+- Brush: Alt-drag across the strap cleared it (451 / 451 px → 0), a drag on the body added (0 → 231 / 231); Ctrl+Z twice put both back.
+- Page 1 with the straps marked: all 27,501 page pixels fully inside the straps equal the page drawn without the art (max difference 0); pixels away from the straps' footprint equal v282's; page 2 (close-up) identical to v282.
+- Art over the handles on: every page pixel for pixel v282's (the mockup drawing too; the on-screen mockup's guides scale with the bar, which wraps one more line).
+- No mask: the tote's pages and mockup identical to v282; v282's 11 test jobs (29 pages, normal proof JPEGs) identical; the editable proof's groups unchanged.
+- Editable proof: page 1 groups … Garment · FRONT, Art · 11221-A, **Handles**, Layout, Chips, Text.
+- Pick up: setup.json carries the mask; a fresh browser picks it up, same mask, both pages identical. No Airtable writes, no errors.
+- Not tested: real vendor photos (JPEG noise, real stitching), a photo the vendor's server doesn't let the page read (the tool says so and stops), very large photos (the wand works at the photo's full size).
+
+## 2026-11-18 · v284 · Traced art sends a vector file; less noise in the trace
+Stephen: "I did a vector trace in mockup creator and it only downloads a PSD file vs a cleaned up Vector file....also it is leaving a lot of noise in the file." The art: a customer's illustrated back print, order unknown (an outside designer's 3-page Illustrator PDF; the back print is a CMYK picture, 4000 × 4000 px with a soft mask, placed at ~580 ppi; hand-drawn hatching).
+
+**Why only a PSD:** traced art is a picture as far as the setup files go (v146 / v163: an upscale or trace → the PSD). The trace's .svg was only on "Download .svg".
+
+**Traced art now sends `<stem>-TRACED.ai` + the PSD** (Seps › Production Files at attach, and Download setup file), e.g. `11300 - 11300B-NICKNAME-BACK-TRACED.ai` and `11300 - 11300B-NICKNAME-BACK.psd`. "-TRACED" says it's the machine-traced vector the separator uses (the PSD is the same art in pixels).
+- PDF-based .ai, as the other setup .ai files (v146 / v277). The page is the print size (12″ wide → 864 pt; height from the art).
+- One group per ink (a Form XObject), named as on the proof, filled with a spot colour of that name (a Separation, so Illustrator lists it as a spot swatch), in the Colours tab's order when one is set (first on top). With no order set: the biggest ink at the bottom, dark inks (the outlines) on top.
+- The inks are **stacked**: each ink's shape also runs under the inks above it, so no gaps show between inks (Illustrator knocks out the lower ink when it separates). The bottom ink is the whole silhouette.
+- BASE: when the proof has a BASE chip (as v279's PSD), a white BASE group at the bottom = the outline of all the inks.
+- Each group is also a PDF layer named by the ink. Illustrator drops PDF layers (v146), so there they are groups; Acrobat shows layers.
+- If the order changes in the Colours tab, an ink is erased or merged, or the art is retyped / thickened after the trace, the .ai is traced again from the traced art as it is (~5 s), in the right order.
+- If the .ai can't be written, `<stem>-TRACED.svg` with the same groups (ids = ink names, real inches) goes instead (not seen in the tests).
+- The 635 PSD still goes, made from the traced art; it is now flat inks only: the PSD writer's "tones" finder is off for traced art (before this, a pick-up of the traced art gave a PSD with 6 M soft pixels in two inks, 20 MB instead of 14).
+- "Download .svg" stays, now one group per ink, stacked.
+- Pick up: the trace's svg, clean-up level and sizes are kept with the job (v281 already kept the svg), so the .ai still goes after a pick-up, on this computer and from Drive.
+
+**Less noise: Clean-up Fine / Normal (default) / Clean.** Shows under the art's quality line once the art is traced; a change traces again from the original.
+- Each pixel goes to one ink. Normal and Clean: a run of an ink under 3 px wide whose colour is better explained as a blend of the two inks beside it goes to the nearer of those two (the soft edge between black and tan read as olive and became an olive outline round every black line). A real thin line in its own colour stays.
+- Specks: islands of ink and holes in ink smaller than Fine 0.05 / Normal 0.15 / Clean 0.4 mm² **at the print size** go to the ink round them (a hole is filled, not made see-through; a speck outside the art goes). A dash at least 0.28 mm (~1 pt) thick and 0.8 mm long always stays.
+- Potrace's speck size (turdsize) and smoothing (opttolerance 0.02 / 0.04 / 0.08 mm; corners alphamax 0.9 / 1 / 1.15) are set in mm at the print size, not pixels.
+- The quality line says it once: "Vector trace (from ~247 dpi): 6 inks, 3,947 specks cleaned up. Check small details before seps." The toast only says it traced.
+- v123 / v124's shade folding is unchanged (none needed here: all 6 inks are real).
+
+**Other fixes in this flow**
+- A PDF that is a picture: its dpi is now the picture under the piece picked, at its placed size (from the page's transforms). v129 used the widest picture on the page over the page's width: this file's 5001 px header strips gave 357 ppi, so the hawk read ~152 dpi at 12″; it is ~247.
+- Colours and transparency of the soft-masked CMYK picture are right: pdf.js converts the CMYK (DeviceCMYK, no profile), the soft mask gives the arch its clean edge, and "Drop the background colour" in the picker takes the page's peach out without touching the tan ink.
+- The thin-line check on traced art no longer takes its anti-aliased edges for an extra colour (it listed one, "463"). It still flags spots in 4 inks on this art at 12″ (not checked one by one: use Show where).
+- Picker note: this page has a full-page background, so there are no numbered pieces: drag a box round the back design (the background drop is ticked for you).
+
+**Tested** (Playwright, Chromium, mocked Airtable / Drive / worker; the customer's PDF locally only, nothing kept in the repo):
+- Opened through the picker (artboard 1, a box round the back design, background dropped): 2939 × 3729 px, 6 inks — sage #83a383 39.8%, black #19201e 16.4%, tan #daaa73 13.9%, olive #a9802c 10.3%, mustard #e38b2c 10.2%, red-orange #e26324 9.5%. The picture's own CMYK values have the same 6 flat colours (plus rich black), so 6 is the real count.
+- v283's trace at 12″: 6 inks, 5,256 subpaths, a see-through gap and an olive / brown sliver along every edge between inks.
+- v284 at 12″ (3600 × 4568 at 300 dpi): Fine 26,104 specks (mostly edge bits; soft edges kept), Normal 3,947, Clean 3,993; 1,125–1,248 subpaths; no gaps. At 14″: Normal 3,883 specks. The stars, hatching and lettering all stay (red / blue maps of what changed checked).
+- Time (Trace click to done, this 4000 px picture): 12″ 5–10 s, 14″ ~11 s (v283: 8.7 / 10.8 s). Most of it is Potrace (2–7 s). A clean-up change takes the same again. The setup files then take ~18 s (12″, mostly the 635 PSD).
+- Setup files made right after a trace wait for the ink scan (the .ai was missed once in a test when made in the same instant).
+- The .ai (12″): one page 864 × 1096.3 pt = 12 × 15.23″; 6 groups / 6 layers with their spot names and colours; subpaths 1 (bottom, the silhouette) / 52 / 303 / 497 / 562 / 477 (black, on top); 0.55 MB. On a black tee: BASE + 6 (BASE = the silhouette, white). A reversed colour order: traced again, groups in that order. Rendered with pdftoppm against the source: mean difference 4.4 levels, 0.03% of pixels over 64.
+- The PSD: 7620 × 9669 at 635 ppi, the same ink names, read by psd-tools.
+- Attach: Production Files got `…-TRACED.ai` (application/pdf) + `.psd`; message "… -TRACED.ai is the traced vector (a group per ink: …)". Pick up (same computer and a fresh browser from Drive): same svg, same .ai.
+- Unchanged vs v283 (setup files, white and black tee): a flat PNG logo (PSD byte for byte), a vector PDF as opened (the original, byte for byte), a vector PDF with an ink changed (rebuilt .ai, identical but for its date), the synthetic template .ai (art-only .ai + PSD byte for byte).
+- Not tested: opening the .ai in Illustrator (groups, spot swatches); the svg fallback.
+- **Worth knowing:** the trace is good enough to separate from here (6 flat inks, clean edges), but it's still a trace of a ~247 dpi picture (at 12″): small hatch ends get rounded. The designer placed this art in Illustrator as a flattened picture; if they have it as vector (or as layered, higher-res art), that is better than any trace: worth asking for.
+
+## 2026-11-18 · v285 · Distressed texture is kept
+Stephen (a one-colour distressed tattoo-style design, 11230-A front, white on a dark tee): "Here is what it made and here is the original.....it is good....but it did fill in a lot of the texture and vibes." The art: white on clear, 1083 × 1500 px, grunge texture inside the letters and shapes and stippled fades on the hatching. At 13.1″ that is ~80 ppi.
+
+**Why it filled in** (reproduced with the real flow on the original, 13.1″, black tee; v277–v284 make the same file)
+- At 80 ppi the distress isn't holes any more: it's a grey mottle. Inside the letters the see-through is mostly 150–240 (median 233; solid is ~250), with 2,076 darker grains and 302 small holes.
+- Setup PSD (no upscale, no trace, the path Stephen used): each ink is blurred ~1 source pixel, enlarged and cut at 50%. Nearly all of the mottle is over 50%, so the letters come out solid: 61 holes left in the whole design. The tone finder (v277) keeps a few patches soft (2% of the pixels here; in Stephen's file the "R" of the bottom line), so the result isn't even consistent.
+- Upscale: blurred 0.6 × the scale, and anything over 170 is made solid: 112 holes.
+- Trace: the same blur and "over 170 is solid", then specks and holes under the clean-up size are merged: 64 holes (Normal), 86 (Fine).
+- Line weights didn't actually grow (the bottom rules are 1.64 mm in the original and every version). The art looked bolder because the grain went solid. Coverage of the design's own frame: original 19.46% (average see-through), 20.48% counted at 50%; v284's PSD 20.54%. The 19.2% vs 20.5% first compared was two different frames: 19.2% is the original's whole 1083 × 1500 canvas.
+
+**What v285 does**
+- **Finds texture:** each ink's coverage at the art's size is checked for grains: a pixel that is the lowest of its 3 × 3, at least 40 under the most of its 5 × 5 and 20 under their average, and not next to the background (so a line's soft edge never counts), plus small holes (12 px at most, closed in by ink). Texture means at least 100 grains, at least 1 per 500 ink pixels, in at least 15% of the art's 32 px blocks with ink. This art: 2,378 grains, in 30% of the blocks. None in a made-up flat logo, its JPEG, scan noise or a halftone + gradient (4% of blocks).
+- **Texture: Keep / Smooth** shows in the art's quality box only when texture is found (Keep to start). Smooth is v284 exactly. It's kept with the job (Pick up).
+- **Keep, setup PSD:** no blur; the ink is enlarged smoothly (Catmull-Rom) and cut where the ink keeps its own coverage, place by place: where the 50% cut gives more ink than the art has round there (over ~2 source px), the cut goes up, so the darkest grains open as round holes; where it gives less (a stippled fade under 50%), it goes down, so the brightest grains stay as dots. Clean edges keep the 50% cut. Worked out once at the art's size (8 rounds, 1.4 s here), sampled with the rows.
+- Stippled fades: printed as dots, not kept soft. It's one white screen on a dark shirt: the art's own stipple is the screen. Left soft, seps would put a regular halftone over it, which loses the stipple and, in white on dark, the finest halftone dots are the first to go. The grains here are ~0.3 mm, which hold on a normal mesh.
+- **Keep, upscale and trace:** the see-through comes from the same cut (with v119's 2–3 px soft ramp in the upscale). The trace starts at **Fine**, and Fine with Keep only merges specks under 0.01 mm² (~0.11 mm across, too small to hold on a screen). Normal and Clean still merge as before if picked. Switching Keep / Smooth makes the upscale or trace again from the original (Smooth → Normal, Keep → Fine).
+- Upscale and trace with texture only apply to art with see-through (an opaque picture with its background not dropped keeps v284's upscale / trace; its setup PSD still keeps the texture per ink).
+
+**Tested** (Playwright, Chromium, mocked Airtable / Drive / worker; the customer's art locally only, nothing kept in the repo). Holes = clear pieces closed in by ink, 4 px to 1 mm²; specks = ink pieces up to 1 mm²; all at 635 ppi, 8320 px wide (13.1″).
+
+| File | Coverage | Holes | Specks | Bottom rules | Time |
+|---|---|---|---|---|---|
+| Original (80 ppi) | 19.46% (avg) · 20.48% (≥50%) | 2,076 grains + 302 holes | – | 1.64 mm | – |
+| Stephen's PSD | 20.45% (7.6% soft) | 443 | 5 | 1.64 mm | – |
+| v284 PSD | 20.54% (2.0% soft) | 61 | 1 | 1.64 (mean 1.850) | 8.7 s |
+| **v285 Keep PSD** | **19.75%** | **1,345** | **141** | 1.64 (mean 1.839) | 8.9 s |
+| v285 Smooth PSD | byte for byte v284's | | | | 9.2 s |
+| v284 upscale → PSD | 20.58% | 112 | 2 | 1.64 | 3.6 s + 11.8 s |
+| v285 Keep upscale → PSD | 19.86% | 1,262 | 112 | 1.64 | 5.6 s + 9.9 s |
+| v284 trace (Normal) → PSD | 20.65% | 64 | 2 | 1.60 | 6.6 s + 8.1 s |
+| v285 Keep trace (Fine) → PSD | 19.88% | 1,240 | 110 | 1.64 | 7.1 s + 9.1 s |
+
+- Keep is within 0.3 points of the original's ink (average see-through), and line weights don't grow: the rules are the same, and a hatched leaf's outline measures 0.788 mm in the original cut at 50%, 0.804 mm in v284, 0.788 mm in Keep.
+- Keep trace: 63 specks merged at Fine (Normal with Keep: 528); the .ai is 0.52 MB (v284 0.17 MB) for the extra grain.
+- Side by side on a dark tee (original | v284 | Keep | Smooth): letters, a stippled fade on the barbed wire, a hatched leaf and the rose. Keep's holes follow where the original was darkest; v284's letters are solid.
+- UI: the box shows "Texture  Keep · Smooth" under Clean-up; Smooth and back; a trace starts at Fine; Smooth on a trace traces again at Normal; phone width wraps.
+- Unchanged vs v284 (setup files, white and black tee): a made-up flat PNG logo (PSD byte for byte), a vector PDF as opened (byte for byte), a vector PDF with an ink changed (identical but for its date), the synthetic template .ai (.ai + PSD byte for byte; the first template case comes out one of two ways in both versions, a timing quirk of the test, the same two files). Texture isn't found in any of them.
+- Not tested: opening the files in Photoshop / Illustrator; a printed test.
+- **Worth knowing:** this art is ~80 ppi at 13″. The grain kept is a good guess at the distress from a blurred copy of it, not the real one: holes come out a little bigger and clumpier than in the designer's file. The customer's full-size art (or the vector with its texture) would beat any upscale: worth asking for.
+
+## 2026-11-18 · v286: Upscale and Trace always show
+- Stephen: "where did the upscale section go?" … "it shows up when I change a size" … "can it show up always?"
+- Before (since v118) both buttons hid when the art was print ready at its size. Now they show for any flat raster art (and a picture inside a PDF), print ready or not. Vector and photo-like art still don't get them.
+- Tested: the 11230-A art at 3″ (351 dpi): v285 hid both, v286 shows both; at 13.1″ (80 dpi) both versions show them.
+
+
+## 2026-11-18 · v287 · Texture: Keep all / Dots / Smooth
+Stephen re-ran 11230-A front (EZP WHT on a black tee, ~13.1″) in v285: "Looks a little worse" and "I want all the texture". His PSD (8320 × 11433; Inks › BASE, EZP WHT; Approved art) is 20.54% ink, 0% soft, 334 small holes: v285's Keep didn't run, and the stippled fades are solid blobs joining the hatch lines.
+
+**Why Keep didn't run.** Not reproduced byte for byte: his art fills its frame edge to edge (11433 tall), so his source file isn't exactly the PNG we have. The same flow with our PNG (EZP WHT chip, black tee, BASE, 13.1″, fresh open and pick-up) did run Keep. v285 had gates that could switch it off without saying:
+- the texture check was skipped when the colour scan called the art blended or photo-like (the same art enlarged 2× scans as "not flat": no check, no Texture buttons);
+- art already upscaled got no texture in the PSD;
+- a picture inside a PDF (drawn by pdf.js at 635) was left out;
+- the PSD writer checked each ink again on its own copy, which could disagree with the page.
+
+Now the page decides once and the writer does what it's told for every ink, in every path (raster, upscaled, picture in a PDF, BASE). The page checks the original, on a copy at most 1600 px long (so size doesn't change the answer), in every ink and in the see-through.
+
+**Keep all (new, to start when texture is found).** Stephen wants all the texture. At ~80 ppi the grain and fades are grey mottle: any hard cut either fills them (v284) or makes blobs (v285). Keep all sends the art's own soft see-through in every ink layer, the BASE and Approved art, so the separator's halftone prints it as the original looks. It's enlarged smoothly (Catmull-Rom): no blur, no cut, no hole filling. Two small touches:
+- The art's solid (~250, 98%) is set to 100%, so solids don't print as a 98% screen with pin holes. The 90th percentile of the ink over 50% counts as solid.
+- Under 3% goes clear and over 97% goes solid (noise and edge fuzz).
+
+Around it:
+- Said once under the buttons: "The setup PSD keeps the art's own soft grain and fades, for seps to halftone as it looks."
+- **Dots** = v285's Keep (grain cut into solid holes and dots, crisp edges). **Smooth** = v284.
+- **Upscale** with Keep all: enlarged smoothly and soft (the see-through isn't snapped); colours still go to the nearest ink.
+- **Trace**: a vector can't be soft, so the trace cuts the grain into dots (Fine, as v285). It says so once: "A trace can't be soft: its grain is cut into dots. Back to the original keeps all of it in the setup PSD." Keep all and Dots trace the same; Smooth traces at Normal.
+- Kept with the job (Pick up): Dots or Smooth is saved; nothing saved means Keep all.
+- Worth knowing for seps: Keep all also keeps the original's soft edges (about 0.3 mm of ramp at 80 ppi). Halftoned, line edges get a fine dot fringe, as the original would. Dots gives crisp edges if that matters more.
+
+**Tested** (Playwright, mocked Airtable / Drive / worker; customer art locally only): the real flow, EZP WHT chip, black tee (BASE), white ink, 13.1″ (8320 px at 635 ppi).
+
+| PSD | Ink | Soft px | Off from the original |
+|---|---|---|---|
+| Original (80 ppi) | 19.46% | – | – |
+| Stephen's v285 PSD | 20.54% | 0% | (another frame) |
+| Smooth (= v284 / v286, byte for byte) | 20.45% | 2.0% | 10.4 (34.9 in the ink) |
+| Dots (= v285 Keep, same pixels) | 19.75% | 0% | 11.9 (40.4) |
+| **Keep all** | **19.59%** | 25.6% | **0.8 (2.4)** |
+| Keep all after Upscale | 19.60% | 25.0% | 2.8 (8.9) |
+| Trace (Keep all → dots) | 19.88% | 0% | 16.6 (55.8) |
+
+- "Off from the original": the PSD shrunk back to the art's own 1052 × 1445 and compared pixel by pixel (average difference in alpha, 0–255). Keep all is the original enlarged.
+- BASE, EZP WHT and Approved art are the same soft mask in Keep all (19.59%, 25.6% soft, 5.2% fully solid).
+- Times (setup files, 13.1″): Keep all 10.8 s, Dots 8.0 s, Smooth 8.0 s; upscale 3.7 s; trace 6.4 s.
+- Pick up (fresh browser, from Drive): Keep all and Dots come back as they were; the PSDs are byte for byte the first ones.
+- The same art enlarged 2×, and the art on a black background: v286 ran no texture check; v287 finds it (both go through the soft "tones" path anyway).
+- Unchanged vs v286 (setup files, white and black tee):
+  - a flat PNG logo: PSD byte for byte;
+  - a vector PDF: byte for byte;
+  - a vector PDF with an ink changed: only its date differs;
+  - the synthetic template .ai: .ai and PSD byte for byte.
+- Not tested: opening the files in Photoshop; a RIP / seps run; a printed test.
+
+## 2026-11-18 · v288 · "Multiple Locations": Prints on, per garment
+Stephen (11231, Comfort Colors 1717 - Brick; 11231-A Left Chest, 11231-B "Multiple Locations" with art "image 6 — Back.png"): "when it is assigned multiple locations....meaning it could be a back print or a front print....it doesn't pull up the other garment view meaning for this colorway it get a back print".
+
+**Cause:** the Imprints location option "Multiple Locations" had no code (`LOC_CODE`), so it fell to 'Other', and `sideOf` reads 'Other' as front: no back view, front defaults, "MULTIPLE LOCATIONS" on the proof and in the file names. The Airtable options (read only, 2026-11-18): Bandana, Front, Left Chest, Back, Flatstock, Left Sleeve, Right Sleeve, Back Hem, Size Tag, Pocket, Front Hem, Hood, Right Chest, Tea Towel, **Multiple Locations**, Outsourced Bandana. "Multiple Locations" is the only ambiguous one (the code also takes "Other" / "See notes" if they're ever added). Blank stays as before.
+
+**What's new**
+- A Multiple Locations imprint gets **Prints on: Front · Back · Left sleeve · Right sleeve · Left chest** right under the imprint tabs, so it's there whichever sidebar tab is open and before any art is opened. Nothing changes for other imprints.
+- **Per garment (line):** one Multiple Locations imprint can be a back print on Brick and a front print on Pepper. `SPOT_L[impId][lineId]`.
+- **Guess until someone picks:** the art's file name ("Back.png", "…-BACK-…", "FullBack", "front", "LC" / "left chest" / "pocket", "left / right sleeve", "sleeve" → left sleeve), then the Airtable file name, then the imprint's print / ink notes, then the line's proofing / sales notes ("full back print"; a spot another imprint on the line already has is skipped, so "left chest logo and a full back print" → Back when A is the left chest), else Front. Said once: "**Back** — from the file name. Tap to confirm (each garment has its own)." After a tap: "Airtable says Multiple Locations. Picked for 1717 Brick; each garment has its own."
+- Bare "LS" / "RS" aren't read (on the shop's notes "LS" is usually long sleeve), and "Black" / "Background" don't read as back.
+- The pick is the imprint's location for that garment everywhere a normal Back / Front is used: `sideOf` (the back photo shows for Back), the usual width / most when the file has no size, the default spot (a hoodie back 5″), the placement text, the proof's "BACK - 11231-B", close-ups (garments with different spots get their own close-up), file names (`11231 - 11231B-…-BACK.psd`), the setup files and the ink data for Sep Maker. File names take the garment's own spot also when the files are made for another line than the one open (Attach to all, art to Drive): `fileStem(im, line)`.
+- Spot (inches) is per garment for these imprints (`PLACE_L`), so "Same spot on all garments / Own spot" isn't offered for them. Changing Prints on puts the print at the new spot's usual place on that garment (and a width that was only the usual one follows).
+- **Kept with the setup** (`spotL`, only on Multiple Locations imprints) on this computer and in the Drive setup.json; Pick up brings each garment's pick back. An older setup has none: the guess as above.
+
+**Tested** (Playwright, mocked Airtable through the real order load, mocked Drive / worker, made-up order 11301: Brick and Pepper 1717, A Left Chest, B Multiple Locations):
+- Before art: Prints on shows, Front to start. Opening "image 6 — Back.png" → Back from the file name; the mockup shows front + back photos, the print on the back; setup file `…-BACK.psd`; the ink data says Back.
+- Proof (Brick): "BACK - 11301-B", no "MULTIPLE LOCATIONS". Pepper: starts from the same guess (Back), tap Front → front view only, `…-FRONT.psd`, "FRONT - 11301-B" on Pepper's pages while Brick's pages keep BACK; back to Brick → Back.
+- `setupFiles` for each line from the other line open: BACK / FRONT. 11301-A Left Chest unchanged (3.75″ off center).
+- Pick up on the same computer (page closed and opened) and in a fresh browser from Drive: Brick Back, Pepper Front, both "picked".
+- Guesses from imprint notes and line notes; a list of file names and notes (above).
+- Phone (390) and iPad (820): no sideways scroll; the five buttons fit, 12px type, 36px tall.
+- No console errors. Practice: 0 Airtable writes, 0 Drive uploads.
+- **Unchanged vs v287** (made-up 11302: Front PNG, Back PNG, Left Chest vector PDF on a Brick 1717): the three setup files byte for byte, setup names, the setup.json (times blanked), all 4 proof pages, placement, sides, proof name.
+- Not tested: real order 11231 (made-up names only); an Attach to Airtable outside practice.
+
+## 2026-11-19 · v289 · Ink suggestions: assigned first, then in stock (looser)
+Stephen: "lean towards looser so we suggest in-stock colors....and if they are brand specific sales usually calls that out and if it is .AI and it has assigned pantones we just need to make sure to start with those".
+
+**Before (v31–v288):** each art colour got the nearest ink, but an ink mixed often could win by up to 3.5 ΔE, counted across **all** types (`INK_ANY`). So an ink mixed 200× as OW won on a direct-to-fabric job too, while "in stock" on the swatch only showed for the garment's own type.
+
+**Now, for each art colour, in this order:**
+1. **Assigned names, never changed by matching.**
+   - The file's own: spot colours in an .ai/.pdf, ink channels in a .psd, ink-named layers. The swatch says "· from the file".
+   - The attached proof's callouts ("· from the proof").
+   - The Pantones sales typed on the imprint ("· from the order"). This now also reads "PMS 286", "Pantone 286 C" and "Cool Gray 9" (before, these weren't recognised and were dropped), plus "PMS …" / "Pantone …" / "Cool / Warm Gray n" written in the imprint's ink notes. They're matched to the art's colours one to one, nearest first (ΔE 45, as v107).
+   - **More .ai spots used:** a spot the ΔE 15 pass missed now names a colour nobody has named. Matching is one to one, nearest first, by the spot's file colour or its Pantone's own colour, within ΔE 30, and only when there are at least as many unnamed colours as leftover spots. Example: PANTONE 286 C with CMYK alternate 100/75/0/2 draws as a much brighter blue than pdf.js shows; v288 called it 2145.
+2. **In stock for this garment's type:** the closest Pine ink mixed before as OW (white or cream base), DC (discharge) or direct (otherwise), with SOW counting as OW. It must be within **`STOCK_DE = 8`**, measured with the app's Lab distance (CIE76, the same `dist2` used everywhere in Mockup Maker). A small tie-break goes toward much-mixed inks: `STOCK_TIE = min(1, 0.5·log10(1+mixes))`, so at most 1 ΔE. Only that type's mixes count (`INK_STOCK['286|OW']`), not `INK_ANY`.
+3. **Otherwise** the nearest Pantone / Pine ink, tagged "not in stock".
+- The type follows the imprint on the garment being worked on (`inkSuffix`). Changing the garment or the Underbase picks again (`stockPick`, checked in `inkGroups`). Embroidery and transfers get the plain nearest, not stock.
+- **Swatch:** "in stock", or "in stock · ΔE 5" when it was picked over a closer Pantone. The tooltip names the closer one ("the closest Pantone is 2728 (ΔE 3.1)"). Tap the swatch to pick another ink, as before.
+- **Said once:** the source is on each swatch, so the flag lines no longer repeat the names ("Spot colours from the file: …", "Ink names from the imprint's Pantones: …", the channel list). The ✓ "matches the imprint" mark is dropped on swatches already marked "from the order".
+- **Unchanged:** proof chips, setup PSD layer names, the Seps ink data and INKORD all take the chosen names, as before. A sep's channels (`fromFile`) and spot names are never re-picked. Vendor and garment logic are untouched. Inks are still read once a day, read-only (`pine_mk_inkstock_v2`).
+
+**Tested** (Playwright, mocked Airtable Inks table with made-up mixes: a blue's neighbour 2126 mixed 150× OW + 50× SOW; 186 mixed 5× direct, its neighbour 199 12× discharge; Black in all three types; 2258 in all three types but ΔE 10 from the green; quick mockup, made-up names, `mk289/t289.js`):
+- (a) Flat PNG with 4 colours (2728 blue, 186 red, black, 347 green):
+  - OW: 2126OW "in stock · ΔE 5", 186OW "not in stock", Black "in stock", 347OW "not in stock" (2258 is beyond 8).
+  - Direct: 2728 "not in stock" (the OW-only 2126 gets no bonus), 186 "in stock".
+  - Discharge: 199 DC "in stock · ΔE 5", 2728 DC.
+  - Proof chips, setup PSD layer names and Seps ink data carry those names in all three cases.
+  - **Regression:** v288 picked 2126 on the direct job.
+- (b) Vector PDF with spot swatches Brand Red (CMYK), PANTONE 7621 C (Lab) and PANTONE 286 C (CMYK), with 7620 mixed 300× in stock:
+  - Result: BRAND RED · 7621 · 286, each "from the file". 7621 isn't swapped for 7620.
+  - v288 gave BRAND RED · 7621 · 2145, so the names v288 kept are the same.
+- (c) Imprint "PMS 2728, Black" and ink notes "Pantone Cool Gray 9 for the outline", on a black tee (OW): 2728 / Black / Cool Gray 9 "from the order" (not the in-stock 2126). The green is still matched (347OW, not in stock). The Seps ink data carries the names.
+- (d) Practice: 0 Airtable writes. No console errors. v289 on screen.
+- Not tested: a real order or real Inks table counts; a sep .psd (its path is unchanged).
+
+## 2026-11-19 · v290: the sign-in warning says what Airtable refused
+- Garrett's new key loaded orders, then showed "This key can't save" right after Save. Any 401/403, a read too, showed that one line, so we couldn't tell what failed.
+- Now it names the action and table: "Airtable refused reading Garments (403 · INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND)" or "… saving to Line Items (403 · INVALID_PERMISSIONS) — this key can't save there". The console also logs the request.
+- Tested with mocked Airtable: a refused read and a refused save each show their own line. Nothing else changed.
+
+## 2026-11-19 · v291: black is Black
+- Stephen: "can we not have black always be 419OW seems to be happening a lot with that one".
+- Why: v289's in-stock rule let a much-mixed near-black (419 OW) win over Black whenever it was within ΔE 8, and Black is rarely logged as a mix.
+- Now Black and White are house inks we always have: an art colour that is near-black (L* under 25, chroma under 10) is Black, near-white (L* over 92, chroma under 6) is White, on every garment type, tagged "in stock". Tinted colours still use the in-stock rule; assigned names (from the file / order) are untouched.
+- Tested: with 419 OW mixed 80×, black art went 419 → Black (v290 → v291); a navy (35,40,90) still matches its Pantone; the v289 ink tests all pass on v291.
+
+
+## 2026-11-19 · v292: long sleeves are long; the sleeve print stays on the front
+Stephen, with a Bella+Canvas 3501 long-sleeve tee in dark green (front photo right, LEFT SLEEVE panel drawn as a short ~7″ sleeve with the 11″ vine running off its bottom and over the label): "looks like it is not seeing that this is a long sleeve", then "it is cutting off the image weirdly on the garment" (the vine on the front photo cut off at the panel's right edge, with the "+0.5″ collar above the shoulder" label).
+- **Why:** the long-sleeve test was `hood|crew|sweat|fleece|long sleeve|l/s|zip|jacket|quarter` on the type + name. Airtable types long-sleeve tees **"LS Tee"**, which that never matched (all 129 3501 / 6014 / 5400 / 3601 / 5071… records checked read-only). So the sleeve view drew a tee's 8.5″ sleeve, and on the front the print was put at a tee sleeve's spot (out to the side), where the panel cut it off. The drawn stand-in shirt already matched "ls tee", so only photo jobs showed it.
+- **Detection now (`isLongSl`, garment fields only; "LS" on an imprint is Left Sleeve and never counts):**
+  1. Airtable type LS Tee, Sweatshirt, Pullover Hoodie, Zip Up Hoodie, Youth Fleece → long. Cap, Beanie, Tote Bag, Bandana, Paper (and the flat items) → no sleeve.
+  2. Style / name with the colour taken off ("Gildan 5000 - Hood Green" stays short): "short sleeve", "S/S" or the type "SS Tee" → short; "long sleeve", "longsleeve", "L/S", "LS tee", hood, sweat, fleece, pullover, zip, jacket, quarter-zip, a crewneck that isn't a crew-neck tee → long. A style code ending in LS (PC54LS, PC61LS) → long.
+  3. Known long-sleeve codes, any letter suffix: Bella+Canvas 3501 (3501CVC, 3501Y), 3513, 6500, 3901, 3945, 3719/3729/3739; Comfort Colors 6014, 4410, 1566, 1467, 1567, 1535; Gildan 2400, 5400 (5400B, 5400L), G240, G540, H400, 8400, 18000, 18500, 18600, 12000, 12500, SF000, SF500; Next Level 3601, 6071; AS Colour 5071; Independent IND4000, IND3000, SS4500, SS3000, AFX90UN, PRM4500, PRM3500. These matter where the type is empty (3501CVC, 3501Y and 5400L have none in Airtable). An explicit SS Tee type still wins.
+- **The flat long sleeve:** shoulder seam at the top, tapering to the cuff. Length shoulder seam → cuff edge for the size: the S&S spec sheet's "Sleeve Length" when it has one (15–30″, centre-back lengths skipped), else tee 24.5″, crew 24″, hoodie 24.5″, youth 18.5″ at M, ±½″ a size (S 24, XL 25.5 on a tee). Across: tee 8¾″ at the shoulder → 4¾″ cuff with a 1″ hem; fleece 10″ → 4″ with a 2¾″ rib (youth narrower). It's fitted to the panel height like the front; the "3″" mark and the 1″ bar use its scale. Short sleeves are unchanged (8.5″).
+- **Sleeve art size on a long sleeve:** a file's own size is kept up to 6″ across and (sleeve length − cuff − 3.5″) long (20″ on an M tee); was 4.5″ across. A guessed width keeps a long file inside that length. Short sleeves unchanged.
+- **The front panel:** the sleeve print follows the photo's own sleeve (v250's finder, now used for long-sleeve tees too). With Width set and Widen on, the photo may run 20% past the panel (v155); not when a sleeve print is on the front, so both sleeves and the print stay in. The print is cut to the garment's outline, and that mask was broken on widened photos (masked once per photo piece, leaving nothing): it's built first now. The "+0.5″ collar above the shoulder · drag the mark to adjust" label wraps at its " · " instead of running off the panel.
+- **Placement text:** sleeves read "3″ below shoulder seam" again on the proof and close-ups. Since v237 the line that says so had slipped into a comment, so they read "3″ below neck".
+- **Tested** (Playwright, mocked Airtable / Drive / worker, made-up order 11401–11405, synthetic flat photos):
+  - Detection on 25 made-up garments (long: 3501, 3501CVC, 3501Y, 5400L, 2400 with no type, 6014, 3601, 5071, PC54LS, a Tactical Long Sleeve Shirt, 18000, IND4000, 18000B, "Crewneck Sweatshirt", "L/S Tee"; short: 1717, 3001, "Crew Neck Tee", "Gildan 5000 - Hood Green", a tank, a cap, "Short Sleeve Tee - Long Beach Blue", 3001Y, 2400 typed SS Tee).
+  - "Bella Canvas 3501 - Forest" (LS Tee) with a front logo and a 2.5 × 11″ vine: LEFT SLEEVE is a 24.5″ sleeve with the vine inside, at its real size; the vine runs down the front photo's sleeve; proof page 1 the same. Width 22″ + Widen: the whole shirt and the vine stay in the panel (v291: the vine was cut off at the edge).
+  - Gildan 18000 Sweatshirt: long sleeve with a rib cuff. 3501CVC with no type: long. A 2.5 × 22″ file on a long sleeve: not taken at its size, kept to 20″ long.
+  - Regression, v291 vs v292 pixel compares: a 1717 tee with a 3″ sleeve print, and front-only 1717 / 3501 / 18000 / stand-in jobs. Every proof page identical except the sleeve placement text; the mockup canvas differs only in the wrapped shoulder label. No console errors.
+
+## 2026-11-24 — v293
+Three fixes from Stephen.
+
+- **Embroidery proof with a size tag** ("when we have embroidery and heat press size tags the mockup gets a little wild", on a front print + left sleeve embroidery + Supacolour size tag). The tag was a third block in the left column. Three blocks didn't fit even at the smallest size, because the chips and the Supacolour logo never shrank, so the last block ran under APPROVED. The tag itself was never drawn either. Now:
+  - The size tag goes in the empty space under the garment, left of the sew-out box. It shows SIZE TAG – ID, width and height, placement, the Supacolour logo (or ink chips) and the tag on the garment colour, like a print proof's tag section. Its box shrinks to the space available.
+  - The left column keeps the print and embroidery blocks. With two or more sew-out boxes there's no room under the garment, so the tag stays in the left column as before.
+  - The chips and the Supacolour logo now shrink along with the blocks.
+- **Hoodie length mark** ("still having issues with the hoodie length slide....this one isn't moving for me at all", a Known Supply hoodie on his own photo). A shoulder mark set by hand only counted on vendor photos. On your own photo it was saved and labelled "set by hand" but ignored, so the hood stayed at the standard 4.5″ and the mark didn't move. Now it counts on your own flat photos too. A photo of a person keeps its own height. Tested: dragging moved the mark in v293 and not in v292.
+- **Clip label proof PDF → the label art** ("also need to be able to pull out this hem tag image for a mockup", the 11229 woven clip label proof). Open the proof PDF as the art of a Hem Label / clip label imprint:
+  - It opens as just the label's front artwork area (the first green ARTWORK AREA box, cut inside its line), so no guide lines come along. There's no picker.
+  - The label colour is read from the proof and becomes the clip label's colour.
+  - The VISIBLE AREA size picks the matching clip label (0.75″ × 0.875″ → 3/4″ Square).
+  - The art's own width is measured in real inches (0.44″ on 11229).
+  - The template's "1. Place Artwork Here" layer was empty; the art sits on the label-size layer with the diagrams. That's why the green box is used instead of the layers.
+  - The clip label still fits the art to its artwork area, so on the mockup the art is a little bigger than on the vendor proof.
+
+Tested with mocked Airtable in practice mode: the proof page with three imprints (before and after), dragging the shoulder mark on your own photo (v292 vs v293), and opening the 11229 proof PDF on a Hem Label imprint (shape L2, label colour, art). No page errors.
+
+## 2026-11-24 — v294
+Stephen dropped "11229 | WOVEN CLIP LABEL-CUSTOMER PROOF.pdf" into v293 for the hem tag and still got the "Art in … — Put the whole page on the shirt" window. Any PDF with "proof" in its name goes to the old-proof art puller before the art is read, so v293's clip label check never ran. v293 had been tested by opening the file as art, which skips the puller. Now a PDF whose page is a Pine clip label proof skips the puller and opens as the label's artwork area, with its size and colour, the same as v293. Other proof PDFs open in the puller as before.
+
+Tested: dropping the 11229 file on a Hem Label imprint. v293 opened the puller; v294 opens the label art (3/4" Square, label colour, 0.44″ art). No page errors.
+
+## 2026-11-24 — v295
+Stephen on 11252 (front print, Front Hem clip label, left sleeve embroidery, size tag): "grabbed the artwork but not seeing anything on the mockup", then "Proofs are still looking a little wonky".
+
+- **A hem label sits on the hem.** Every front print started 3″ below the collar in the middle, so the ¾″ label was drawn under the big front print. Now an imprint whose location says Hem (Front Hem, Hem Label…) starts on the bottom hem, wearer's left:
+  - Its top is at the top of the rib (hoodie or sweatshirt) or the hem stitch (tee), about 3″ in from the side seam.
+  - It's fitted to the photo's own hem and side edge until someone moves it.
+  - Placement reads "On the hem · 3″ from the left side seam".
+  - A label left at the old start moves to the hem.
+- **Three blocks on the left of an embroidery proof** (print, clip label, embroidery) ran into APPROVED, even at the smallest size allowed (60%). When the usual layout would go under 80%:
+  - each heading goes on one line when it fits
+  - the blocks start right under Fabric Content
+  - they may shrink to 55%
+
+  Two-block proofs come out pixel-identical to v294.
+- Tested with mocked Airtable in practice mode:
+  - a four-imprint proof (front print, Front Hem clip label, left sleeve embroidery, size tag): before it ran into APPROVED, now it fits
+  - the hem label spot on a tee photo
+  - regression on a normal print job: all the same
+  - the two-block embroidery proof: identical to v294

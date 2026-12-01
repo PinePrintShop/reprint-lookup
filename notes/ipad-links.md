@@ -16,30 +16,31 @@
 
 | App | Permanent link | Opens now |
 |---|---|---|
-| Operator | `pine-operator.html` | v137 |
-| Catching | `pine-catching.html` | v174 |
-| Damage Log | `damage-log.html` | v23 |
-| Ink Queue | `pine-ink-queue.html` | v105 |
-| Purchasing | `pine-purchasing.html` | v119 (shared side panel: 346 list, compact cards, two panes from 1100) |
-| Receiving | `receiving.html` | receiving-dashboard v88 |
-| Shipping (desktop, shipping computer) | `pine-shipping.html` | v11 |
+| Operator | `pine-operator.html` | v139 (signed packet = ✓ Signed; skipped mockup initials are a grey note) |
+| Catching | `pine-catching.html` | v182 (the Line items list stays where it was when you tap a line item; a print whose line item isn't on an order doesn't show) · v181 (a line item done on a shared print shows done on both Catching iPads: Imprints › Caught Cards; 11022) |
+| Damage Log | `damage-log.html` | v25 (+ Add damage for damage found after Catching) |
+| Ink Queue | `pine-ink-queue.html` | v108 (signed packet = ✓ Signed; one signed row per colourway) |
+| Purchasing | `pine-purchasing.html` | v124 (Tab moves between Blank cost boxes) · was v123 (View email shows the email in the app, no Google sign-in, with worker v55; Backorders tab since v121) |
+| Receiving | `receiving.html` | receiving-dashboard v91 (Re-prints tab: line cards open to the re-print sizes; "Replacements received" ticks Replacements Received?, which posts the re-print Slack message) |
+| Shipping (desktop, shipping computer) | `pine-shipping.html` | v12 (shared side panel) |
 | Production Board | `pine-production-board.html` | v48 |
-| Seps | `seps.html` | v51 |
-| Screens | `screens.html` | v34 |
+| Seps | `seps.html` | v56 (Sep review flags: ⚑ tag, past sep versions with Best match, Done – no change / sep edited) · v55 (splits signed packets into line pages in the background; signed packet = ✓ Signed; one signed row per colourway) |
+| Screens | `screens.html` | v37 (signed packet = ✓ Signed; one signed row per colourway) |
 | Day Fill | `pine-day-fill.html` | v15 (replaced by Schedule) |
-| Schedule | `pine-schedule.html` | v33 |
+| Schedule | `pine-schedule.html` | v38 (sales rep in job details) · v37 (search finds printed jobs; grey = ✓ Printed) · v36 (quieter PP suggested pill) · was v35 |
 | Pine Central | `pine-central.html` | v176 |
 | Price-O-Matic | `price-o-matic.html` | v119 |
 | Line Item Review | `pine-line-item-review.html` | v64 (one card per order on Ready to send; Preview approval under Send for signature; ⋯ menu) |
 | Create order | `create-order.html` | v30 (side panel standard) |
-| Reconnect (was Sales Targets; desktop office app) | `reconnect.html` | v6 |
+| Reconnect (was Sales Targets; desktop office app) | `reconnect.html` | v7 (shared side panel; totals in one strip) |
 | KPIs (desktop office app) | `pine-kpi.html` | v24 |
-| Reprints (desktop office app) | `reprints.html` | v10 (side panel standard) |
+| Reprints (desktop office app) | `reprints.html` | v11 (🧵 Has DST: only past imprints with a .DST stitch file in Drive; needs worker v56) · v10 (side panel standard) |
+| Order (desktop first; internal order status page that every app will link to) | `order.html` | v2 (simpler: status bar + blockers + big mock-ups, Open in… menu; read-only) · was v1 (imprints, line items, issues, notes) |
 | Sep Maker (desktop, art dept) | `sep-maker.html` | v61 |
 | Laser Prep (desktop, art dept: sep PSD ready for the Saati 8012 / Xitron) | `laser-prep.html` | v1 |
-| Mockup Maker (desktop, art dept) | `mockup.html` | v272 (bandana on its fabric square: drop the colour in the picker) |
+| Mockup Maker (desktop, art dept) | `mockup.html` | v295 (hem labels start on the hem; embroidery proofs with three blocks on the left fit above APPROVED) · v294 (a clip label proof dropped in opens as the label art instead of the old-proof puller) · v293 (embroidery proofs with a size tag: the tag goes under the garment, clear of APPROVED; the hoodie length mark moves on your own photos; a clip label proof PDF opens as just the label art, with its size and colour) · v292 (long-sleeve tees, crews and hoodies get a long flat sleeve sized for the size, long sleeve prints keep their size, the sleeve print stays on the front photo; sleeve placement "below shoulder seam" again) · v291 (black art = Black, white = White) · v290 (sign-in warning names what Airtable refused) · v289 (ink suggestions: names from the file, the proof or the order first; else the closest ink mixed in this garment's type (OW / DC / direct) within ΔE 8, "in stock · ΔE 5"; else the nearest, "not in stock"; "Multiple Locations" imprints: "Prints on: Front / Back / Left sleeve / Right sleeve / Left chest" per garment, guessed from the art's file name or notes; "Texture: Keep all / Dots / Smooth" for distressed art: Keep all sends the art's own soft grain in every ink layer and the BASE; Upscale / Trace always shown; traced art sends a vector `…-TRACED.ai`, one group per ink, with the PSD; trace Clean-up Fine / Normal / Clean; "Handles in front": mark a bag's handles or straps on the photo so the print sits behind them; an editable copy of the proof for Illustrator, "… (editable).pdf", next to the proof in Drive and on Download; Pick up brings the proof back exactly; bigger Visual center warning; BASE layer in the setup PSD) |
 | Sticker Proof (now in Mockup Maker) | `sticker-proof.html` → `mockup.html` | – |
-| Topo Packing (desktop office: carton labels + packing list) | `topo-pack.html` | v11 |
+| Topo Packing (desktop office: carton labels + packing list) | `topo-pack.html` | v12 (reads POs with an Expected Receipt Date column) |
 | Approve (customer page: order approval + signing, prototype) | `approve.html` | v19 (signed copy: initials only in the boxes) |
 | Reviews (office: performance reviews + quarterly check-ins; people open it from their personal link `reviews.html#k=…`, phones too) | `reviews.html` | v1 |
 | Worker copy (phone: paste the newest worker into Cloudflare) | `worker-copy.html` | – |

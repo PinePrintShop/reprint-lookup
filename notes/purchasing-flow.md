@@ -615,7 +615,7 @@ Stephen: "Let's do purchasing now since he is done for the day". It's step 5 of 
   - "To order" counts lines in a cart as still to order.
   - Tell me if either should change.
 
-## 2026-11-12 · v120 · Each past PO shows its vendor invoice (built; goes live Friday 11/13 with the side-panel rollout)
+## 2026-11-12 · v120 · Each past PO shows its vendor invoice (live 11/13)
 From the plan Stephen OK'd ("yes lets keep moving"): Past orders shows each PO's invoice with a Send to QuickBooks button.
 Worker v47 saves invoice emails as Vendor Bills and matches them to Line Items (Line item IDs).
 - Past orders reads the last 60 days of Vendor Bills, one request. A bill belongs to a PO card when its Line item IDs include
@@ -631,3 +631,54 @@ Worker v47 saves invoice emails as Vendor Bills and matches them to Line Items (
 - Tested with mocked Airtable and worker at 1440 and 390 and in practice mode: the right tags, the +$23.25 difference,
   Send → "In QuickBooks: bill 59500 with the PDF", Mark checked PATCH, View PDF fetch; practice made no writes. No errors.
 - Idea for later: Send to QuickBooks could also tick Reviewed on that PO, since both mean "it matches the invoice".
+
+## 2026-11-18 · v121: Backorders tab
+Stephen approved (11/18) a home for back-ordered garments (customer paid, we printed what we had). Full design: backorders.md.
+- **New tab Backorders** (badge = open backorders). One card per record in the new Airtable table Backorders: order #,
+  garment, sizes missing, vendor, days waiting, status, In cart / ETA tags. Open / All. Two panes from 1100px, as Reprints.
+- **Open card:** Stock found (the stock watch's last result, later) or "no stock feed" for SLC / Carolina Creative / mill
+  direct; **Order these** with a warehouse picker (that vendor's warehouses first, nearest first); Estimated restock date;
+  Notes (saved on leaving the box); Set status Waiting / Ordered / Received / Cancelled (Cancelled asks first).
+- **Order these** = the normal cart. The missing sizes go in the warehouse's cart through `pickWh` + `addToCart`, as
+  "11190 Backorder". ✓ Ordered / Order all write the backorder (Status Ordered, PO #, Ordered From), never the line item.
+  The garment-cost raise still applies. A backorder in a cart survives a reload.
+- **+ Add backorder:** order # → Find (one read of its Line Items) → pick the line → pieces missing per size (capped at
+  what the line has) → vendor (from the line's supplier) and notes → one POST.
+- Practice mode fakes every write. Everything else makes the same requests and writes as v120, plus one read of Backorders
+  on load / Refresh.
+- **Tested** (Playwright, mocked Airtable, made-up data): the v120 regression run (29 steps: carts, splits, OOS, sizes,
+  order all, reprints, past orders…) gives identical writes, requests and app state on v121 apart from the Backorders read,
+  live and practice. Backorders: tab render and order (Back in stock first), Open/All, ETA / Notes / each status PATCH body
+  (one field + Status Changed At), Cancelled after confirm, Order these → Olathe cart {M:2, L:4} with no write, reload
+  keeps it, ✓ Ordered → one Backorders PATCH (Ordered, PO 111826, S&S - Olathe, KS) and no Line Items write, manual add
+  POST body, practice 0 writes, no sideways scroll at 1100 / 390, nothing under 12px, one yellow button, no errors.
+
+## 2026-11-18 · v122: View PDF for AS Colour
+- Stephen: "the ASColour PDFs are not opening in a new tab and not doing anything really."
+- Why: AS Colour's order confirmation (which is their bill) is the email text, with no PDF. The worker's attachment route had nothing to send, or only the first attachment (a logo), so the tab stayed blank or closed with an error.
+- Now: order confirmations say **View email**. When the email has no PDF (404, or the file isn't a PDF by its first bytes), the tab opens that email in Gmail as purchasing@pineprintshop.com. A real PDF sent as "octet-stream" opens as a PDF. Other vendors' PDFs are unchanged.
+- **Mark checked** only sets Status = Checked. **Send to QuickBooks** is a separate button that appears after; the worker makes the bill only when there's no QuickBooks bill ID, and says "Already in QuickBooks" if it finds one. Nothing sends on its own.
+- Tested with a mocked worker: no attachment → Gmail, logo only → Gmail, octet-stream PDF → PDF, normal PDF → PDF (same as v121).
+
+
+## 2026-11-18 · v123: View email shows the email here, no Google sign-in
+- Stephen wants a preview anyone can review, with no Google login. v122's "View email" opened Gmail, which only works in a browser signed in to purchasing@.
+- Now **View email** (order confirmations), and **View PDF** when the email has no PDF, open a panel in the app:
+  - The top shows the subject, then From, Date and the email's files.
+  - Below is the email itself, cleaned by worker v55 (`/proxy/invoices/email`: no scripts, nothing that loads, images shown as their alt text, links as plain text). It's shown in a `sandbox=""` frame with a no-load Content-Security-Policy, so nothing in it can run even if the cleaner missed something.
+  - An email with only text shows the text, line breaks kept.
+  - The corners hold a small **Open in Gmail ↗** link (its tooltip says it needs purchasing@) and ✕. The panel fills the screen on a phone.
+- **Before worker v55 is deployed:** the route answers "Unknown invoices route" (404), so the button opens Gmail as in v122. After that, it goes straight to Gmail for the rest of the session.
+- Real PDFs open in a new tab as before.
+- **Send to QuickBooks** says "with the confirmation" when v55 attached the email as a text file.
+- Everything else is the same as v122. No new Airtable reads or writes.
+- Tested with Playwright (scratchpad inv55/t123.js, 48/48 live and 48/48 practice), with mocked Airtable and the real v55 worker code over mocked Gmail:
+  - The preview opens with cleaned content, and no script runs inside it, even with raw `<script>`/`onerror`/`svg onload` html.
+  - It falls back to Gmail on the v54 404. A text-only invoice works. A real PDF still opens in a tab.
+  - Desktop 1440 and phone 390, with no console errors and no horizontal scroll. Practice mode makes 0 Airtable writes and sends nothing to QuickBooks.
+
+## 2026-11-18 · v124: Tab goes to the next Blank cost box
+- Mike: "if I hit tab I expect it to go to the next box. However, it just goes to somewhere else and I have to hit tab a bunch of times."
+- Why: saving a cost re-draws the line, which threw away the box the browser was about to move to.
+- Now Tab saves and moves to the next Blank cost box on the page (Shift+Tab goes back), across lines, in Ordering and Invoice check, with the box's text selected so typing replaces it. Past the last box, Tab works as normal.
+- Tested (Playwright, mocked Airtable, practice): box 1 → box 2 on the same line → the next line's box → Shift+Tab back.

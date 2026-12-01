@@ -314,3 +314,63 @@ what `position:fixed` is measured from, so the list landed shifted by the pane's
   on any screen and browser. Nothing else changed.
 - Tested: with the pane's containment forced, v50 put the list ~300–420px right and ~300px down (the screenshot's symptom);
   v51 puts it 2px under the box at 1280, 1440 and 2000 wide. Chromium without the forced containment: both fine.
+
+## 2026-11-13 · v52: the shared side pane
+Stephen: "streamline how [the left panels] are sized so moving between apps feels cohesive", with the cards keeping "the focus per app" (notes/side-panel.md, rollout step 3, with Screens v35 and Ink v106).
+- **Panes:** the queue is the standard list width (`--p-pane-list`, 320 / 346 / 420 at 1100 / 1440 / 1920; was 300-340), two panes from 1100px as before, page gutter 16px (24px from 1400), 16px between panes, each pane scrolls on its own.
+- **Top of the list:** the tab's name + how many jobs (TO SEP 4), total screens on the right, and one hint line only when Bandanas only / Supacolor only is on. Search stays in the filter row.
+- **Card (compact):** mockup thumbnail over the imprint ID badge · the design in bold · location · type under it · Screens on the right · tags (Sep'd / Burned / Sep file, Reorder, ↩ previous run, coverage) with **+ Claim** (or the separator) at the end of that row. Qty moved off the card (it's in the open job's header). The print date stays the day head the cards sit under.
+- Same Airtable reads and writes, keys, Drive, practice mode and the v51 ink-list fix.
+- **Tested** (Playwright, mocked Airtable, the same scripted run on v51 and v52: load, open a job, Reorders tab and back, search and clear, at 1100, 1440, 1920 and 390 wide): the Airtable requests are identical at every width (5 / 5 / 5 / 4 requests), and so are the Drive-worker calls. No page errors, no text under 12px, one yellow button, no sideways scroll at 390. List width 320 / 346 / 420 (was 300 / 317 / 340).
+
+## 2026-11-16 · v53: the signed mockup (with Screens v36, Ink v107, Operator v138, Catching v176)
+Stephen (2026-11-05, pandadoc.md): Seps, Screens, Ink, Operator and QC show the line's signed page with a link to the whole packet, and a calm "Not signed yet" when there is none. Seps pushes reorders and changed prints through first, so the CHECK reason (the signed page isn't the proof in Airtable, or a reorder to compare) shows here too.
+- **Where:** one row under the open job's mockup, above its footer (file name · ↩ Previous run · Download · Full screen).
+- **What it says:**
+  - Signed Proof on the line: **✓ Signed** · **Signed page** · **Whole packet**. Both open in the app's own proof viewer; the packet opens on the line's page (from the page number in Signed Check).
+  - No Signed Proof: a plain **Not signed yet** tag (white, not red).
+  - Signed Check starting `NOT INITIALED` (the customer left the APPROVED box empty): red **Proof not initialed**, still with Signed page + Whole packet, and "page 3 of the signed packet" under it.
+  - Signed Check starting `CHECK`: red **Check signed mockup** + the reason (2 lines; the whole reason is the tooltip).
+  - The order has no Signed Packet yet: Whole packet says "No signed packet on this order yet".
+- **Reads:** the queue read (and the one-job read) ask for one more field, the Line Items link (`fldsvntAy1QHEoDAg`). New: one Line Items read (Signed Proof, Signed Check, Order) when a job opens, cached until Refresh; the order's Signed Packet only when Whole packet is tapped. No new writes.
+- **Tested** (Playwright, mocked Airtable): the v52 scripted run sends the same Airtable requests on v53 at 1440 and 390 once the added field and the signed reads are set aside; Drive-worker calls the same; 0 writes. Cases at 1440, 1100 and 390: signed, not signed, not initialed, CHECK with no packet. No page errors, no text under 12px, no sideways scroll.
+
+## 2026-11-17 · v54: the signed-packet page split runs in Seps
+- Stephen: "yes that works better". Until now the split (pine-signed.js) only ran when Line Item Review was opened, and that app's list has no signed orders. Seps is open all day, so it now runs there in the background: 8 s after the app opens, then every 15 minutes, at most 4 orders each time.
+- **What it does:** each line's page(s) of the order's signed packet go into Signed Proof, plus the "NOT INITIALED" check. Empty fields only, never overwriting.
+- Nothing on screen changes. Practice mode (?practice=1) saves nothing. Line Item Review keeps it as a backup.
+- **Tested** (Playwright, mocked Airtable): the same requests as v53 plus one background query for orders with a signed packet; no errors.
+- **Note:** the held "signed page as the main mockup" build has its own seps-v54 on its branch. It becomes v55 when it's released.
+
+## 2026-11-18 · v55: signed means the packet is signed; one signed row per colourway (with Seps v55, Screens v37, Ink v108, Operator v139)
+Stephen: "it isn't not signed if the main invoice is signed and the terms are signed...it is just not signed mockup"; "right now catching is saying nothing is signed". The same rule as Catching v177. And on imprint 11214-A (Left Chest, shared by two line items, AS Colour 4062 Hazy Pink and 4072 Bone): "there should be two colorways but only one is showing up right now".
+- **✓ Signed whenever the order has a signed packet.** Before, a line said "Not signed yet" until its own Signed Proof page was split out, a few orders at a time. Now the order counts as signed as soon as its Signed Packet is on the order, and **Whole packet** opens it. **Signed page** appears once the line's page is split out. "Not signed yet" only shows when the order has no packet.
+- **Skipped mockup initials** (Signed Check starts `NOT INITIALED`): "✓ Signed" plus a plain grey "Mockup not initialed", not the red "Proof not initialed". The terms and invoice are signed; sales is working on making the initials required.
+- Red stays only for "Check signed mockup" (Signed Check starts `CHECK`). No PandaDoc links (there were none here).
+- **One row per colourway.** An imprint linked to several line items showed one merged row. Now each colourway gets its own compact row under the open job's mockup: the colour, the tag, **Signed page** (that colourway's own Signed Proof) and the note. **Whole packet** shows once, for the order, on the first row. Line items of the same colour share one row. An imprint with one line item looks as before (no colour label). Rows wrap at 1100 and 390 wide.
+- **Reads:** the line-items read when an imprint opens asks for one more field (Colour). New: the order's Signed Packet (one field, `pageSize=1`), once per order until Refresh, only when a colourway has no page of its own. There's no order read in this app to add it to, so this is a new small request. Whole packet still reads the packet fresh when tapped. No writes.
+- **Tested** (Playwright, mocked Airtable, practice): the v54 scripted run sends the same Airtable requests on v55 at 1440 and 390, once the Colour field and the order packet reads are set aside; 0 writes, no errors. At 1440, 1100 and 390: shared imprint (Hazy Pink "✓ Signed · Signed page · Whole packet", Bone "✓ Signed"; Signed page opens Hazy Pink's page, Whole packet the packet), packet only ("✓ Signed · Whole packet"), mockup not initialed (grey note, nothing red), no packet ("Not signed yet"), CHECK (red, Whole packet says "No signed packet on this order yet"). Nothing under 12px, no horizontal scroll.
+- The v54 background split (pine-signed.js) is unchanged.
+- The held "signed page as the main mockup" build (its own seps-v54) becomes v56 when it's released.
+
+## 2026-11-24 — v56: Sep review flags
+Why: 11127 reused 9073's light-garment sep on Navy and Black (the left chest base went under the green only; the back reused unchanged). Stephen: a heads-up when a reprint's past sep may need changes for a new garment or print method. Spec: the "Sep Review Flag – Spec" doc (phase 1, manual, no automation).
+
+- **Flagging (Airtable interface):** a line item's **Sep Review Needed** checkbox (Line Items `fldBvqAHtSOiT2K1O`), on the order page next to Repeat? / Previous Imprint IDs. **Sep Review Flagged By / At** (`fld0Xydn29wX7NKxi` / `fldhk4gJJZ4AHGynH`) record who ticked it and when.
+- **Seps:** the imprint's job card gets a yellow "⚑ Sep review" tag. The job flows as usual and nothing is held up. The open job shows:
+  - who flagged it and when
+  - the flagged garments, the note (Sep Review Note `fldMc4ucVIVc9Yt5S`) and Proofing Notes
+  - **Versions of this design:** up the Previous Imprint chain to the first imprint, then every imprint that repeats it (3 levels). Each shows what it was made for (its line items' garments), type, screens, sep file and its last Sep Review History line.
+  - **Best match:** the same colours first, then light vs dark. "Use this sep" links that version's sep file (saved when marked sep'd).
+- **Done – no change / Done – sep edited** does three things:
+  - unticks Sep Review Needed on the flagged lines
+  - sets **Sep Review** (`fldh76ualgDFOinhp`)
+  - adds a line to the imprint's **Sep Review History** (Imprints `fld2ka70Wye1BszAa`), e.g. "Nov 24, 2026 · Whitney · sep edited · for Navy, Black · \"note\"". "Who" is the separator picked on the job, else "Seps".
+- Refresh re-reads the flags. Practice mode fakes the writes. Closing a line flagged for several imprints closes it for all of them, and the banner says which other imprints are on it.
+- Unused fields to delete later (with OK): Sep Review Requested, Sep Review Closed. Sep Review Changed By / At track the outcome dropdown.
+- Tested with mocked Airtable: a made-up 11127-A (prev 9073-A) flagged on Navy and Black, plus another version 10500-A (Black, edited).
+  - The tag shows on the flagged job only.
+  - Both versions are listed, with 10500-A as Best match.
+  - Use this sep links its file.
+  - Done writes the 2 line items (checkbox off, outcome) and the history line; practice mode writes nothing.
+  - No page errors.

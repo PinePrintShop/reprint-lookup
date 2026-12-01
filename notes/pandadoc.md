@@ -142,7 +142,7 @@ Stephen: "how can we make sure the signed PandaDoc mockup gets back into Airtabl
 - **Paused:** `pine-signed.js` no longer asks the worker for the sweep (`SWEEP_PAUSED`), and the checks stay paused (`CHECK_PAUSED`). The worker has no Cron Trigger (Stephen checked: the list is empty), so the sweeps came from Line Item Review asking every 10 minutes on each open computer. That's what `SWEEP_PAUSED` stops.
 - **Safe for current flows:** only the new fields are written (Signed Packet, PandaDoc ID, Signed At on Orders; Signed Proof / Signed Check on Line Items, never written while paused). No app shown on the floor reads them (Screens v33 doesn't; LIR v45 only shows a toast). No Airtable automation watches them (checked the recordUpdated automations: Orders watches Order Status, the address fields, Refund Request At and a scheduled-imprint field only).
 - **Next (Monday):** worker v38 takes the signed PDF from Pipedrive's Google Drive folders instead of downloading from PandaDoc: no watermark, no API calls.
-  - Patrick's login (hello@): "Pipedrive (Pine Printshop)" `1UPMct3fRUQky2AjZZxlbyrAaPPGs4o79`. Each signed PandaDoc lands there seconds after signing, as "11045 | Color Coffee Roasters.pdf".
+  - Patrick's login (hello@): "Pipedrive (Pine Printshop)" `1UPMct3fRUQky2AjZZxlbyrAaPPGs4o79`. Each signed PandaDoc lands there seconds after signing, as "11045 | <customer>.pdf".
   - Chris's login (sales@): Pipedrive's Drive sync had an authentication error; Stephen is having Chris reconnect it and turn on "Store Pipedrive files in a separate folder".
   - Both folders get shared (Viewer) with the worker's service account.
 
@@ -167,3 +167,144 @@ Stephen: "how can we make sure the signed PandaDoc mockup gets back into Airtabl
   - Yes to the "Not signed yet" flag.
   - In QC (Catching), a job with no Signed Proof also gets a link to its PandaDoc document. Use the order's PandaDoc ID: `https://app.pandadoc.com/a/#/documents/<id>`. If there's no ID, link to a PandaDoc search for the order number. That way QC can see where signing stands before the job goes out.
   - Build all of this once Patrick's folder shows ✓ on signed-check.html.
+
+## 2026-11-16 · Signed packets from Drive (worker v53), Signed Proof pages, initials
+Stephen said go on the 2026-11-05 flow. He added: "make sure the QR code in invoices and box labels are the signed ones as well", and that proof initials aren't required in PandaDoc, so customers can skip them (Terms and the invoice are required).
+
+**Correction to 2026-10-28:** the PandaDoc sweep wasn't fully paused. From v41 on it ran in the worker's 15-minute cron. Most open orders have a PandaDoc download as Signed Packet ("<n> signed (completed).pdf"). Nobody has checked whether those copies carry the watermark (v36 asked for the signed copy).
+
+**1. Worker v53: Signed Packet from the rep's Drive folder** (details in worker.md)
+- **When:** every 15 minutes, in the existing cron.
+- **How many:** 3 orders a run, the most recently signed first.
+- **Which file:** the newest "<n> | …" PDF from the last 30 days.
+- **What it writes:** Signed Packet ("<n> signed (drive).pdf"), and Signed At (the file's created time) only when it's empty.
+- **Which orders:** empty packets, plus packets the old sweep made itself. Never a file attached by hand. Never Shipped, Completed, Cancelled or Partially Completed orders.
+- No PandaDoc downloads.
+
+**2. pine-signed.js (Line Item Review, Screens): each line's Signed Proof**
+- **Which packets:** only Drive packets ("(drive)" in the name). The PandaDoc copies may lack the initials, which would read as "not initialed" everywhere.
+- **Which lines:** those with no Signed Proof yet. Up to 4 orders per load, most recently signed first.
+- **Finding the page(s):** from PandaDoc Pages when LIR built the packet (a shared proof page goes to every line on it), else by matching the signed pages to the line's proof.
+- **Writing:** the page(s) go into **Signed Proof**, only when it's empty. Nothing is cleared or overwritten.
+- **Retries:** an order with a line whose page can't be found waits 12 hours on that computer.
+- **Initials:**
+  - It looks inside the APPROVED box: LIR's box from PandaDoc Pages (art's white box, or the white part of LIR's own stamp), or, for a hand-built packet, the box beside the "APPROVED" text found on the page.
+  - It measures the darkness there and takes off whatever is in the same box on the proof in Airtable.
+  - Empty → **Signed Check** "NOT INITIALED · page N · 11139 signed 11/14 · the customer skipped the APPROVED initials on this mockup [doc …]", only when Signed Check is empty.
+  - Initialed → nothing is written.
+  - No APPROVED box found → nothing is written (no guessing).
+- **The full comparison** (OK / CHECK, reorder note) stays paused (`CHECK_PAUSED`). It has only been tried on made-up pages, never on a real Drive copy, so it can't be shown not to false-flag yet.
+- **Practice:** nothing is written.
+
+**3. Box-label QR (mockups.html)**
+- The line's signed page comes first, with "✓ Signed".
+- "Not signed yet" (calm) when the line has no signed page.
+- "Proof not initialed" (red) from the Signed Check.
+- "Signed packet" at the top opens the whole PDF.
+- With an older worker the page looks as before.
+- Pine colours, Poppins order number, nothing under 12px.
+
+**Tested (mocked; scratchpad sg53):**
+- **Worker:** 52/52 (see worker.md).
+- **pine-signed.js** in Playwright, with made-up packets in LIR's format (Terms, proofs with art's APPROVED box or LIR's own stamp, invoice), 18/18:
+  - A 3-line packet: proof page 2 is shared by L1 and L2, page 3 is L3's.
+  - Each line gets just its page. L3's empty box gets "NOT INITIALED · page 3"; the initialed lines get nothing.
+  - An existing Signed Proof and an existing Signed Check are kept.
+  - Practice writes nothing.
+  - A thin light-grey pen counts as initialed.
+  - Hand-built packet: pages are matched by picture. A page with no APPROVED box writes no check, but its page is still saved.
+  - LIR's own stamp: empty → NOT INITIALED, initialed → nothing.
+  - A PandaDoc "(completed)" packet is left alone.
+  - A line with no page waits 12 hours.
+- **Darkness in the box** (the threshold is 0.003):
+
+| Box | Darkness |
+|---|---|
+| Empty | 0 |
+| Thin light-grey pen | 0.023 |
+| Black initials | 0.10 to 0.16 |
+
+- **mockups.html** (Playwright, phone width), 8/8:
+  - New page with the v53 response.
+  - New page with the v52 response: as before.
+  - The old page with the v53 response still works.
+- **signed-check.html v2**, 4/4: the "Signed packets on orders" card, hidden on an older worker.
+
+**Risks**
+- **False "not initialed":** a hand-built packet where the rep put the initials field away from the APPROVED box. Or a PandaDoc copy that drops the initials (that's why only Drive packets are used).
+- **Missed "not initialed":** if PandaDoc draws something in an empty optional field (an outline or placeholder), the box reads as initialed. That fails safe: nothing is written.
+- **A Drive file that isn't the signed packet:** a non-PandaDoc PDF named "<n> | …" in the folder would be attached. Pipedrive's PandaDoc files follow that name.
+
+## 2026-11-16 · Built: the signed mockup in Seps v53, Screens v36, Ink v107, Operator v138, Catching v176
+Per "Decided (Stephen, 2026-11-05)" above, plus Stephen 2026-11-16: proof initials are optional in PandaDoc, so the worker writes Signed Check `NOT INITIALED · page N` when the line's page has an empty APPROVED box.
+- **Each app, where the mockup already is:** "✓ Signed" · Signed page · Whole packet (the app's own proof viewer; the packet opens on the line's page), or a plain "Not signed yet". Red only for `NOT INITIALED` ("Proof not initialed") and `CHECK` ("Check signed mockup" + the reason).
+- **Catching only:** PandaDoc ↗ when not signed or not initialed: `/a/#/documents/<PandaDoc ID>`, or `/a/#/documents?q=<order #>` with no ID (unverified search link).
+- **Reads, no writes:** Operator and Catching add the fields to their existing line-item (and Catching's Orders) reads. Seps, Screens and Ink work from imprints, and Imprints has no lookup of Signed Proof, so they read the open job's line items once (cached until Refresh). Every app reads the order's Signed Packet only when Whole packet is tapped.
+- **Open:** a lookup of Signed Proof / Signed Check on Imprints would let Seps, Screens and Ink skip their extra read (an Airtable change: ask Stephen first).
+
+## 2026-11-16 · pine-signed.js: signed pages sorted by imprint ID
+Stephen: sort the signed pages by imprint ID, "similar to how we scan it in the mockup creator to update the imprint id". Pine's proofs carry the IDs as real text ("FRONT - 11106-A", "EMBROIDERY · LEFT CHEST - 11094-A"), read with pdf.js getTextContent as Mockup Maker's Edit PDF does.
+
+**Which page is a line's** (packets with no PandaDoc Pages; when LIR built the packet, PandaDoc Pages still wins):
+1. **By imprint ID.** The pages showing one of the line's IDs (Line Items › Imprint ID Lookup, read-only). The Terms and invoice pages are skipped (the invoice lists the IDs too).
+2. **Same ID on several pages** (one print on two colourways): the page whose text has the line's colour (Line Items › Colorway). The colour counts most right after the proof's "Colorway" or "Garment:" label, because it can also be an ink. The style number in the line's garment text helps a little. Still several: the line's proof picture picks among them. Still several, and the ID is on more than one line: nothing is saved for that ID.
+3. **No page shows the line's IDs** (a page that's only a picture, or an old proof): the picture match as before.
+4. **The reorder guard:** if the picture match picks a page that shows a different imprint ID of this order, and none of the line's, the page isn't saved. Signed Check (only when empty): `CHECK · 11106 signed 11/14 · page 2 · signed page 2 shows 11106-B, line has 11106-A — the picture matches this line's proof but the imprint ID doesn't, so the page wasn't saved. Fix the line's imprint ID (a reorder?) or the mockup before screens. [doc …]`. This is a text check, so it writes even though the picture comparison (`CHECK_PAUSED`) is still paused.
+- A shared page (A and B on one page) still goes to both lines.
+- A line with an imprint ID but no proof in Airtable can now be found by its ID.
+- The result and the log say how each page was found: `map`, `id`, `id+colour`, `id+picture`, or `picture`.
+- NOT INITIALED, "never overwrite", practice (nothing written), 4 orders per load and the 12-hour retry are unchanged.
+
+**ID formats read:**
+- `11106-A` and `11106-AB`, for any 5-digit number starting with 1. An en or em dash counts as "-". This is the only form used for the guard's "different ID".
+- `11106 - A` (spaces round the dash) and `11106A` (no dash): this order's number only, and only when that ID is one of the order's line IDs.
+- Not read: lower case (`11106-a`), `11106 A` (no dash), an ID glued to letters before it.
+- An ID drawn in two pieces ("11106-" then "A") is joined when the pieces touch on the same line.
+
+**Tested** (Playwright, mocked Airtable, made-up pdf-lib packets; scratchpad sg54/tid.js), 29/29:
+- ID formats, and the two-piece join.
+- 3 lines, 11303-A/B/C on shuffled pages (C's ID in two pieces), with Airtable proofs that point the picture match at the wrong pages. Every page is found by ID. The invoice page listing every ID is ignored.
+- 11303-A on Black and Natural pages (the Natural page also lists Black as an ink): found by colour.
+- A page listing A and B goes to both lines. NOT INITIALED still works on a page found by ID.
+- Picture-only pages (no text) use the picture match.
+- The line has 11303-A, the picture matches a page that says 11303-B: nothing is saved and CHECK is written. An existing Signed Check is kept. The same happens when the line's ID belongs to an older order (10940-C).
+- PandaDoc Pages present: the map wins.
+- Practice: 0 writes.
+- The sg53 tests still pass (18/18).
+
+**Open:**
+- Not tried on a real Drive packet yet. Check the first few hand-built packets' log lines.
+- Proofs whose text was turned into outlines have no readable IDs. Those still fall back to the picture match.
+
+## 2026-11-17 · mockups.html previews the signed packet
+- Stephen: "let's just have it show a preview of the signed version as well" — a stopgap until Pine moves off PandaDoc, after which the QR codes go back to showing only the mockups (no terms or invoice).
+- The "Signed packet" button on mockups.html (the box-label QR page) now opens a full-screen preview of every page of the signed PDF on the page itself, drawn with pdf.js 3.11.174. No sign-in and no new tab. Close or Esc goes back. If the preview can't load, it opens the PDF as before.
+- Tested (Playwright, mocked worker, made-up PDF): the preview shows every page, Close works, no pop-up, no errors.
+
+## 2026-11-17 · Audit: no signed pages split yet, and a test button
+- **Audit (read-only):** worker v53 has attached a Drive packet to every waiting order (`signed`: attached 1 on the latest run, 0 waiting, 0 errors). But no line item has a Signed Proof from a Drive packet yet. The only 4 lines with Signed Proof or Signed Check are left over from the October PandaDoc copies (10966 ×2, 11068, 11072; all CHECK, from the watermarked copies).
+- The split only runs in Line Item Review (Screens v33+ no longer loads pine-signed.js), 4 orders per load, and an error there is swallowed.
+- **signed-check.html** gets "Test the page split": it runs `PineSigned.sync` in practice mode (nothing saved) and shows the log line for each line item, or the error, so the cause can be seen.
+
+## 2026-11-17 · Close-up pages follow their proof's first page
+- The first test run (signed-check, nothing saved) found pages on 11211, 11214, 11184 and 11210. When the colour decided (`id+colour`), each line got only its proof's first page, because the close-up pages after it don't name the colour (some have no text at all).
+- Now each picked page also takes the pages right after it, up to the line's own proof page count. It stops at another proof's first page ("Colorway" / "Garment:"), the Terms or the invoice, or a page showing another imprint ID of the order. These pages show as `…+next` in the log.
+- The existing tests pass (29/29 and 18/18). Next: run "Test now" again and check the page lists before Line Item Review saves them.
+
+## 2026-11-18 · The signed rule in every app; one row per colourway
+- Stephen: an order whose Signed Packet is there is signed (terms + invoice), even when the line's own page isn't split out yet or the mockup initials were skipped. Catching v177 first, now **Seps v55, Screens v37, Ink v108 and Operator v139**: "✓ Signed" + Whole packet when the order has a packet; "Not signed yet" only without one; `NOT INITIALED` is "✓ Signed" + a plain grey "Mockup not initialed"; red only for "Check signed mockup". No PandaDoc links anywhere (Catching had the only one, removed in v177).
+- Seps, Screens and Ink now show one row per colourway (Stephen, imprint 11214-A: "there should be two colorways but only one is showing up"). Operator already did, per colour chip.
+- To know whether the order has a packet, Seps, Screens, Ink and Operator each make one small Orders read (Signed Packet only), once per order, only when a line has no page of its own. None of them had an order read to add it to.
+- **Held build:** the "signed page as the main mockup" branch has files named seps-v54, screens-v37, pine-ink-queue-v108, pine-operator-v139 and pine-catching-v177. Those numbers are now taken, so it gets renumbered when it's released (Seps v56, Screens v38, Ink v109, Operator v140, Catching v178), on top of these versions.
+
+## 2026-11-18 · The imprint-ID guard skips imprints with no screens
+- 11194-B (beanie, Patch Application): the closest signed page showed 11194-A, so the guard wrote CHECK and saved nothing. Stephen: "it is a patch application ... applications usually get there own imprint as well as the patch...and the appliction is similar to the print for a tee". The beanie mockup was labelled 11194-A in PandaDoc, before 11194-B existed.
+- The guard protects against reusing the wrong screens on a reorder. When every imprint on the line uses a method with no screens (Patch Application, patches, labels, tags, stickers, transfers, embroidery: `NO_SCREENS`), the matching page is now saved, logged as `picture (no screens: ID on page …)`, and no CHECK is written. Screen-printed lines keep the guard as before.
+- The two 11194-B CHECK texts were cleared, so Seps does those lines again.
+- The existing tests pass (29/29 and 18/18).
+
+## 2026-11-18 · Catching v178 is taken (Not printed / note)
+- Catching v178 shipped the "Not printed / note" box (catching-app.md). The held "signed page as the main mockup" Catching build becomes **Catching v179** when it's released (APP_VER 179, on top of v178). The other held numbers are unchanged (Seps v56, Screens v38, Ink v109, Operator v140).
+
+## 2026-11-18 · Catching v179 is taken (Backorders)
+- Catching v179 creates a Backorders record from a Back ordered note (catching-app.md, backorders.md). The held "signed page as the main mockup" Catching build becomes **Catching v182** when it's released (APP_VER 182, on top of v181; v180 and v181 went to the 11022 shared-imprint fix on 11/18). The other held numbers are unchanged (Seps v56, Screens v38, Ink v109, Operator v140).

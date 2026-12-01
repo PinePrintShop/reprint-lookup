@@ -146,7 +146,7 @@ Stephen: "We have that read and write to Pine base already in Cloudflare...so do
 - Share any folder outside the Printshop shared drive with this address as **Viewer**. That includes the sales Pipedrive folders with the signed PandaDocs.
 
 ## 2026-11-05 · v40: the sales reps' signed PandaDocs folders (read-only)
-- **Stephen:** "get me the new worker ... so we can see about getting into Chris's folder since I did share it with that google connection". Chris's Pipedrive Drive sync is reconnected, and his "Pipedrive (Pine Printshop)" folder gets each signed PandaDoc ("11139 | Outer Range Brewing.pdf").
+- **Stephen:** "get me the new worker ... so we can see about getting into Chris's folder since I did share it with that google connection". Chris's Pipedrive Drive sync is reconnected, and his "Pipedrive (Pine Printshop)" folder gets each signed PandaDoc ("11139 | <customer>.pdf").
 - **Why a new worker:** v37 to v39 only open items in Pine's shared drive (`driveCheck`). The reps' folders are in their own Drive, so they were refused.
 - **New, read-only, only these folders:**
   - `GET /proxy/drive/signed/status`: for each folder, whether the worker can open it, plus its 5 newest PDFs.
@@ -399,3 +399,195 @@ run. The likely cause is Cloudflare's per-run limit on calls (50 on the free pla
 - Tested in Node: a simulated run fixes both 11022 bills (PO 110526; $361.53 and $669.95) with one re-match plus its sibling;
   the v47/v48 suites pass apart from the version number and the old per-email KV markers (now one entry); /proxy/health and
   /proxy/version answer.
+
+## 2026-11-13 · v50 · one bill per invoice, re-matching takes turns
+**From v49's first night** (checked with /proxy/health and Vendor Bills at 04:30):
+- The runs worked. The backlog cleared at 04:30 (nothing left for later), with no errors and 33–44 calls a run.
+- **Duplicate bills.** LA Apparel L0642753-00 and L0642751-00 were each saved twice, seconds apart: the same invoice number arrived in two emails. The save only checked "is this email saved already?".
+- **11022 never re-matched.** Re-matching does 2 bills a run but always took the first 2 in the list. Bills it can't fix (1443277, with a price that differs from the cart, and the LA duplicates) came first every hour, so the two 11022 SLC bills never got a turn.
+
+**Fix**
+- Saving also checks for a bill with the same vendor and document #: `{Bill}` = "<vendor> <document #>". If one exists, nothing is saved, and the run counts it as "already". One more call per save, which the call budget allows for. A bill with no document # is still checked by email only.
+- A re-matched bill (and its sibling) waits 20 hours before it's tried again. That's kept in the `inv:doneset` KV entry, which is now written after the re-match: no extra KV calls.
+
+**Tested** with Node, Gmail, Airtable and Claude mocked (scratchpad w50test.mjs, 9/9):
+- Two emails for the same LA Apparel invoice give 1 saved and 1 "already".
+- The two bills that can't be fixed are tried first; the next run splits 1443481 to its own line ($361.53) and moves 1443434 to the other line ($669.95, "By order #").
+- The v48 tests still pass on v50, apart from the version number.
+
+**Live data:**
+- 1443434 is $651.30 against a $669.95 cart line ($18.65 apart), so it needs a look by hand after the split.
+- The two existing duplicate LA Apparel bills are still in Vendor Bills. Stephen decides whether to remove them.
+
+## 2026-11-16 · v51 · Seps › Production Files
+- New order folders get **Seps › Production Files**. NF_TREE now has 14 folders; NF_PER_ORDER is 20.
+- New `POST /proxy/drive/mkdir?parent=<folder id>&name=Production%20Files`:
+  - It needs the Airtable token, as every drive route does.
+  - "Production Files" is the only name allowed, and only inside Pine's shared drive.
+  - An existing folder is handed back and nothing is made.
+  - Mockup Maker v274 uses it for orders made before v51.
+- **Tested** with mocked Drive (scratchpad w51test.mjs, 6/6): existing folder handed back; missing one made; other names → 400; outside the shared drive → 403; no token → 401.
+- 2026-11-16: the merge of v51 hit a GitHub 502, so the site wasn't republished (worker-copy.html still showed v50). A follow-up commit republished it.
+
+## 2026-11-16 · v52 · split bills stay apart
+**On v51's 17:30 run:** SLC 1443481 ($361.53) matched its own line exactly. 1443434 ($651.30, "6813-FOR 11022") got worse. Once its Pine PO was filled in (110526), the re-match took every line on that PO: 3 lines and a $1,322.27 cart, including 1443481's line and a line from another order. Lines another bill had claimed were only left out when what was left added up to the bill.
+
+**Fixed by hand first** (Stephen: "let's do both"): 1443434 is set to the one remaining 11022 line ($669.95 cart), "Picked by hand", with a note. The bill is $18.65 lower than the cart; check it against the SLC invoice.
+
+**v52**
+- A bill whose printed PO or notes say "FOR <order #>" keeps only that order's lines from the PO, when it has any.
+- Lines another bill has claimed are always left out: a bill matched exactly (cart = total), or one marked "Picked by hand". If what's left doesn't add up, the bill keeps what's left and says "Needs a look", instead of taking the whole PO.
+- **Tested** (mocked Gmail and Airtable; scratchpad w52test.mjs, 6/6):
+  - Both bills on all 3 lines of PO 110526: 1443481 gets its own line, 1443434 gets only the other 11022 line ($669.95).
+  - A "Picked by hand" bill is kept, and other bills don't take its line.
+  - A bill naming no order with nothing claimed still gets the whole PO, as before.
+  - The v48 and v50 tests pass on v52, apart from the version number.
+
+## 2026-11-16 · v53 · signed packets from the reps' Drive folders
+The flow agreed with Stephen on 2026-11-05 (pandadoc.md), and today "go". Stephen also: "make sure the QR code in invoices and box labels are the signed ones as well".
+
+**Found first:** the 15-minute cron had been running the PandaDoc sweep since the Cron Trigger went in (v41). `SWEEP_PAUSED` only stopped Line Item Review from asking. So most open orders already have a PandaDoc download as Signed Packet ("<n> signed (completed).pdf"; the newest stored today). A read-only look on 2026-11-16 showed 176 orders with a Signed Packet or a PandaDoc ID, finished ones included.
+
+**v53**
+- **No PandaDoc sweep in the cron any more.** `/proxy/pandadoc/sweep` still answers when asked, but it never replaces a Drive packet.
+- **`signedPacketSweep`**, in the 15-minute cron:
+  - Reads the PDFs made in the last 30 days in the sales folders (`SIGNED_FOLDERS`, as v40).
+  - Only names like "11139 | …": the leading number, then the pipe. 111390 never matches 11139, and "Proof 11143.pdf" is ignored.
+  - An order with several PDFs (signed again) takes the newest by created time.
+  - Skips Shipped, Completed, Cancelled and Partially Completed orders.
+  - Writes **Signed Packet** = "<n> signed (drive).pdf", and **Signed At** = the file's created time, only when Signed At is empty.
+  - Only empty packets, plus the old sweep's own copies ("<n> signed (completed).pdf" or "<n> signed.pdf" with the order's own number), which may be the watermarked download. Any other file (attached by hand) is never touched. `SIGNED_REPLACE_PANDADOC=0` turns the replacing off.
+  - At most 3 orders a run, the most recently signed first, in one Airtable write. No PandaDoc calls.
+  - **Budget:** its own `SIGNED_SWEEP_BUDGET` (default 10; usually 6 calls: Google sign-in, 1 list per folder, 1 Airtable read, 1 write, 1 KV). The folder sweep keeps its 30 and the invoice run its own Cron Trigger, so the */15 run stays under 50.
+  - Settings, all optional: `SIGNED_SWEEP_BUDGET`, `SIGNED_SWEEP_MAX` (3), `SIGNED_SWEEP_DAYS` (30).
+- **`GET /proxy/drive/signedlink/<file id>?exp=&sig=`**, for Airtable's attachment fetcher (no token, like v33's PandaDoc link):
+  - HMAC-signed with a key derived from `SIGNED_LINK_KEY`, else `GOOGLE_SA_KEY`. No new secret is needed.
+  - Expires in 2 days.
+  - Serves only a PDF whose folder is a sales folder, 25 MB max. The file name is "<n> signed (drive).pdf", never the customer's name.
+- **`GET /proxy/mockups`** (the box-label QR; keyless, read-only):
+  - Each line's Signed Proof comes first in `mockups[]` with `signed:true`; the proofs follow.
+  - Each item has `signed` (true/false) and `notInitialed` (Signed Check starts "NOT INITIALED").
+  - The order's Signed Packet link comes back as `packet`.
+  - The old fields are unchanged, so the old mockups.html still works.
+- **`GET /proxy/drive/signed/packets`** (Airtable token, read-only): the last run and a dry run of the next. signed-check.html v2 shows it.
+- **`/proxy/health`** has `signed`: when the last run was, attached / waiting / errors / calls (counts only).
+- `/proxy/version` → 53.
+
+**Tested** in Node with mocked Drive, Airtable and KV (scratchpad sg53/w53test.mjs, 52/52):
+- An empty packet gets filled, and a hand-attached packet is left alone.
+- The newest of two PDFs wins, and Signed At is kept when it's already set.
+- 111390 is never attached to 11139, and a Shipped order is skipped.
+- 3 a run; the next runs do the rest. The signed sweep stays within 10 calls (6 when the budget is 6).
+- The folder sweep still runs on */15, and the invoice run still runs on its own cron (which doesn't run the signed sweep).
+- No PandaDoc call in the cron.
+- Signed link: it serves the file without a token. A tampered signature, a changed or far-off expiry, the same signature on another file, a file outside the folders, or another link key are all refused.
+- The old sweep's copies are replaced (Signed At kept); a hand-attached file, or another order's name, is not; `SIGNED_REPLACE_PANDADOC=0` replaces nothing.
+- `pandadoc/sweep` leaves a Drive packet alone.
+- Mockups: the signed page comes first, the flags and the packet link are there, and the v52 response is contained in v53.
+- 9 other routes answer byte-for-byte as v52.
+
+**Stephen deploys it:** worker-copy.html → Copy worker v53 → paste into Cloudflare → Deploy. Keep both Cron Triggers. No new secret. Then signed-check.html shows the runs.
+
+## 2026-11-18 · v54 · backorder stock watch
+The worker half of Backorders (notes/backorders.md; Stephen approved the table and its Slack ping today).
+
+**v54**
+- **`backorderSweep`**, in the 15-minute cron, next to the folder and signed sweeps. The invoice cron is unchanged (it doesn't run it).
+  - **Writes only 4 Backorders fields:** Status, Stock Found, Stock Checked At, Status Changed At.
+  - **Status only ever goes Waiting → Back in stock or Waiting → ETA reached.** Other statuses are never touched, so a record can't flip back and forth. Right before a status write, the worker reads the Status again, so a backorder Purchasing just set to Ordered keeps Ordered.
+- **Stock (S&S, SanMar, AS Colour):**
+  - Up to 4 Waiting backorders a run (`BACKORDER_MAX`), never-checked ones first, then the oldest Stock Checked At.
+  - Each one at most every 3 hours (`STOCK_EVERY_H`).
+  - For each missing size (Sizes "M:2, L:4"), the worker gets the stock for that style + colour + size, summed over warehouses:
+    - S&S: `/styles/?search=` finds the style id, checking the brand ("Independent" = "Independent Trading Co."). The id is remembered while the worker stays loaded. Then `/products/?styleid=`. Dropship (DS) never counts as stock.
+    - SanMar: the inventory call, with Purchasing's style codes (BC…, NL…, house brands as typed). productinfo is called only when the colour needs SanMar's full names.
+    - AS Colour: variants + `inventory/items`.
+  - Colours are matched with Purchasing v109's rules. For S&S, the Garment's S&S colour is used when the backorder has a Garment ID.
+  - **Every size has stock ≥ qty + `BACKORDER_CUSHION` (0):**
+    - Status → Back in stock.
+    - Stock Found reads "S&S: XL 14 (KS 9, NV 5) · checked 11/18 2:15p", plus "· all at KS" when one warehouse has everything.
+    - Stock Checked At and Status Changed At are set to now.
+  - **Otherwise:** only Stock Found ("S&S: L 3 of 4 (KS 3), XL 0 · checked …") and Stock Checked At change.
+  - **Style or colour not found:** Stock Found reads "couldn't match at S&S: <why> · checked …" and that backorder isn't tried again for 24 h.
+  - **The vendor doesn't answer:** nothing is written, and it's tried again next run.
+- **ETA (SLC, Carolina Creative, Mill direct, Other, or no vendor):**
+  - A Waiting backorder whose Estimated Restock is today or earlier (Fort Collins day) → ETA reached, with Status Changed At = now.
+  - One filtered query a run, at most 10 records a run. Stock Found isn't changed.
+- **Budget:** its own `BACKORDER_BUDGET` (default 10):
+  - Usually 1 ETA query, 1 stock query, 1–2 vendor calls per backorder, 1 status re-read, 1 write and 1 KV.
+  - Before each backorder it keeps back the calls the write needs. Backorders it can't afford wait for the next run.
+  - The folder sweep keeps its 30 and the signed sweep its 10.
+- **`GET /proxy/backorders/check?id=rec…`** (Airtable token, like the drive routes): runs one check now, without the 3 h / 24 h wait.
+  - It returns the result (found text, sizes, new status) and writes nothing.
+  - With `&write=1` it writes, with the same rules. It uses the caller's Airtable sign-in, and the worker's token if that sign-in can't write. This is for Purchasing's "Check stock now".
+- **`/proxy/health`** has `backorders`: when the last run was, checked / back in stock / ETA reached / still waiting / couldn't match / due / later / errors / calls (counts only).
+- `/proxy/version` → 54. Settings, all optional: `BACKORDER_BUDGET`, `BACKORDER_MAX`, `STOCK_EVERY_H`, `BACKORDER_CUSHION`.
+
+**Tested** in Node with Airtable, S&S, SanMar, AS Colour, Google and KV mocked (scratchpad bo54/w54test.mjs, 70/70):
+- S&S in stock gives Back in stock with the text (dropship not counted). Partial stock stays Waiting.
+- SanMar works with its short catalog colour ("Dk Hthr Grey"), and through productinfo ("Sfty Grn" = Safety Green). AS Colour short stock stays Waiting.
+- Independent IND4000 is found with the Garment's S&S colour. "Gildan 5000" never takes another brand's 5000.
+- Unmatched style or colour: the message is written, it's not retried within 24 h, and it is retried after.
+- Mill direct with yesterday's ETA and SLC with today's go to ETA reached. Future or blank ETAs are untouched.
+- Cancelled, Ordered and ETA reached records are untouched, and Back in stock never flips back.
+- A record set to Ordered between the check and the write keeps Ordered.
+- 3-hour interval. The budget holds (default 10, `BACKORDER_BUDGET`=5, `BACKORDER_MAX`=2), with oldest first and the rest on later runs.
+- The folder and signed sweeps still run. The invoice cron doesn't run the backorder sweep.
+- Cushion. A vendor error writes nothing.
+- Check route: 401 without a valid token; dry run writes nothing; write=1 writes with the caller's sign-in; an Ordered record gets Stock Found only; worker-token fallback.
+- Health entry. 8 other routes answer byte-for-byte as v53, and the v53 suite passes on v54 apart from the version number (50/52).
+
+**Stephen deploys it:** worker-copy.html → Copy worker v54 → paste into Cloudflare → Deploy. Keep both Cron Triggers. No new secret.
+
+## 2026-11-18 · v55 · invoice email preview, confirmation attached in QuickBooks
+AS Colour's order confirmation (their bill; LA Apparel and SLC sometimes too) is the email itself, with no PDF. Purchasing v122 opened it in Gmail, which only works in a browser signed in to purchasing@. Stephen wants a preview anyone can review without a Google login.
+
+**v55**
+- **`GET /proxy/invoices/email?id=<message>`**: same gate as `/invoices/attachment` (the apps' Airtable token, and only emails under the "2. Invoices" labels, else 403). Read-only, GET only. No Claude call.
+  - Returns `{ok, id, from, to, subject, date, vendorLabel, html, text, attachments:[{filename, mimeType, size, isPdf}]}`.
+  - **html** is the email's text/html part, cleaned on the worker (`invSanitize`, an allowlist):
+    - Kept: tables, paragraphs, headings, lists, bold/italic, font/center, and layout attributes (align, width, colspan, bgcolor, border, cellpadding…).
+    - Dropped with their content: script, style, iframe, object, embed, svg, head/title, noscript, textarea, select, video/audio. Dropped tags, text kept: form, input, button, link, meta, base, html/body and anything else not on the list.
+    - No `on*` attributes, nothing with `javascript:` / `data:` / `url()` / `expression` (checked after decoding entities).
+    - Inline styles keep only declarations that can't load anything (no `url()`, `@import`, `expression`, `behavior`, backslash escapes, `position`, `background-image`).
+    - Images are removed. Their alt text stays as `[alt]`. Remote, `cid:` and `data:` images never load.
+    - Links become plain underlined text, with the address in a tooltip (title).
+  - **text** is the text/plain part, or the html as text.
+  - Bodies are decoded from Gmail's base64url. If the part is still quoted-printable or base64 (checked strictly, so text Gmail already decoded isn't decoded twice), that is decoded too. Then the charset: utf-8, iso-8859-1 / windows-1252 / us-ascii, or any other the runtime knows. A big body that Gmail keeps as an attachment id is fetched.
+  - Over 1.5 MB → 413 `too_big` ("That email is too big to preview… Open it in Gmail."). A body that's too big is never downloaded.
+- **Send to QuickBooks:** when the bill's email has no PDF, the email is attached instead, as a text file "<Vendor> <doc #> confirmation.txt" (the headers, then the email text). It goes through the same Attachable upload as the PDF (`qboUpload`, shared).
+  - As with the PDF, a failed attachment doesn't undo the bill. The note says "Confirmation not attached: …".
+  - The answer adds `attachedAs: "pdf" | "txt"`. `attached` is still true/false.
+  - The PDF upload is byte-for-byte as v54.
+- `/proxy/version` → 55. `/proxy/health` is unchanged apart from the version. Every v54 route answers as before (on v54, `/invoices/email` is the "Unknown invoices route" 404, which Purchasing v123 uses to fall back to Gmail).
+
+**Tested** in Node with Gmail, Airtable, QuickBooks and KV mocked (scratchpad inv55/w55test.mjs, 78/78):
+- Gate: 401 with no token or a token that can't read Pine. 403 for an email outside the invoice labels. 400 for a bad or missing id. POST is refused. Only GET calls go out, and Claude isn't called.
+- Multipart html + text, headers, vendorLabel. Text from the html when there's no text part.
+- Quoted-printable (`=3D`, `=C3=A9`, soft breaks), ISO-8859-1 and windows-1252, a still-base64 body, base64url characters, and a body kept as an attachment id. Text Gmail already decoded is not decoded twice.
+- Removed: script, onerror/onload/onclick, `javascript:` (also entity-encoded or mixed case), remote/cid/data images (alt kept), style/link/meta/base/iframe/object/embed/form/input/button/svg, css `url()`/expression/behavior, comments, and a split `<scr<script>ipt>`. Only allowlisted tags remain.
+- Size cap: 413 from Gmail's size and from the decoded length.
+- Attachments list with isPdf (no attachment ids or urls in it).
+- QuickBooks: an AS Colour confirmation gets "AS Colour A10001 confirmation.txt" (text/plain, headers + text). An S&S invoice with a PDF gets the PDF, byte-for-byte as v54. The bill itself is the same as v54. A failed upload keeps the bill, with the note. An html-only confirmation becomes readable text.
+- 14 routes answer byte-for-byte as v54, and so does health apart from the version. The v54 suite passes on v55 apart from the version number (68/70).
+
+**Stephen deploys it:** worker-copy.html → Copy worker v55 → paste into Cloudflare → Deploy. Keep both Cron Triggers. No new secret or binding.
+
+## 2026-12-01 — v56: DST stitch file search
+Stephen wanted Reprints to find past embroidery that has a stitch file ("only look up folders that have DST files in them"). The DST files live in each order's Embroidery folder.
+- New `GET /proxy/drive/dst` route. It's read-only and gated by the Airtable token like the other drive routes.
+  - One Drive search: names containing "dst", kept only when the name ends in `.dst`.
+  - For each file, it reads the folders above it, up to 3 levels, stopping as soon as an order number is found. It reads at most 700 folders per request because Cloudflare caps sub-requests. An imprint folder like "11131-A" also gives the imprint. If no folder says, it uses the file name.
+  - Results are kept 10 minutes in memory; `?fresh=1` skips that.
+  - Returns `{ok, at, files:[{id,name,url,modified,order,imprint,folder,folderUrl}], orders, more}`.
+- Tested in Node with Drive, Google auth and Airtable mocked:
+  - A .DST in 11131 › Embroidery › 11131-A was matched to order 11131 and imprint 11131-A.
+  - A .dst in 10500 › Embroidery was matched to order 10500.
+  - "dst notes.pdf" was left out.
+  - 3 folder reads.
+
+## 2026-12-01 — v57: DST search counts Embroidery folders only
+Stephen: "Folder embroidery the customer folder is for the OG file they send." The `/proxy/drive/dst` search from v56 now counts a .DST only when it sits in an order's Embroidery folder, or in an imprint folder inside it (11131 › Embroidery › 11131-A). A .DST in Client Provided is the customer's original and is left out, and so is one loose in the order folder.
+- Needs the Workers Paid plan. The search makes more Drive calls than the free plan's 50 per request.
+- Tested in Node with Drive mocked: the Embroidery and imprint-folder files were kept; the Client Provided, loose and .pdf files were left out.
+- KV (Cloudflare's 50% warning, from reading the code): about 350–380 writes a day, almost all from the 15-minute and hourly crons saving status keys every run (health:nf, sg:last, bo:last, inv:doneset, health:inv). Proposed next: write those only when they change.

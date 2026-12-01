@@ -329,3 +329,92 @@ Stephen: "can you see if the box label in receiving follows along our new font s
   - Screen-only parts use yellow #FBE122, cream #EFE2CD and black (the feedback bar is black, the remove bar and edit highlight cream).
 - **Same room for 7 lines:** table cells have 1 px less padding top and bottom, so with 7 garment lines the notes still get a line, as in v87 (long notes still end "… see job sheet").
 - **Tested** (Playwright print media, 4×6): 2 lines and 7 lines both fit the 6 in label with nothing cut off.
+
+## 2026-11-13 — v89: the shared side pane (346 at 1440)
+Rollout step 4 of `notes/side-panel.md`. Stephen (2026-11-10): the standard 346, "since it is when they open that is the most important".
+- **Two panes from 1100px** (was 1400). The order list is the standard width: 320 / 346 / 420 at 1100 / 1440 / 1920 (was 640). The picked order gets the rest (1030px at 1440, was 728).
+  - Page gutter 16px (24px from 1400), 16px between the panes, and each pane scrolls on its own under the filter row.
+  - Built with the kit's `.p-panes` / `.p-pane-side` / `.p-pane-main`.
+- **Top of the list:** ORDERS + count. The date groups ("Prints tomorrow", "Due Nov 25", or the POs when sorted by PO) are small grey labels in the list.
+- **Compact card** (`.p-lc.is-compact`):
+  - the order # badge and the customer in bold
+  - vendor / warehouse under it (every warehouse on the order)
+  - **Pcs in** on the right as in / expected ("72/108"): ordered pieces of the lines received, out of the whole order. Lines on screen follow Receive and Undo; lines that already left the board count as Airtable had them at load. Same reads as before (the whole-order read already has Received and the sizes).
+  - tags: Mis-ship (red), **Partial · 2 of 3 lines** (cream), **✓ Arrived** (black), Counts typed (yellow), and Prints in Nd when sorted by PO
+- **Wording:** "Partly in" is now "Partial" and "All in" is now "Arrived" (the side-panel standard's words), on the card and in the open order. The open order still says "Waiting · n lines".
+- **Moved off the list card into the picked order** (already there, nothing lost): the order's POs and its total pieces.
+- Below 1100px orders open in place, as in v88.
+- **Phone fixes:**
+  - A long vendor name in the vendor menu pushed Sort off the screen (the page was 430px wide on a 390px phone).
+  - A long vendor tag on a line ran under its "36 PCS".
+- **Tested** (Playwright, mocked Airtable):
+  - The same scripted run on v88 and v89 makes identical requests at 1440, 1100 and 390: 11 each (load, open an order, every tab, search, sort by PO and back, receive a line with its stage write, Promo and back).
+  - Practice: 0 writes.
+  - Screenshots at 1100 / 1440 / 1920 / 390. No sideways scroll, nothing under 12px, no console errors.
+- **Still open:** at 1100–1400 the filter tabs scroll sideways (only All and Prints soon show at 1100), as in v88.
+
+## 2026-11-18 · v90: RE-PRINT replacements are received in Receiving
+Mike (purchasing): Line Items **Replacements Received?** (`fldeGE2Lyi4ZOA1zF`) "should be ticked when replacements arrive". Until now it was ticked by hand, almost never (none of the 4 open re-prints on Nov 18 had it).
+
+### What ticking it does (read 2026-11-18, nothing changed in Airtable)
+- Automation **SLACK: Re-Print Garments Received** (`wflrBwlHvRhSyx1PG`, deployed). Trigger: a Line Item matches Replacements Received? = ✓ AND Replacements Ordered? (`fldEZmyBBJzI4mrOb`) = ✓. One action: Slack post as "Re-prints Received Bot" (:repeat:) to channel `C088030D1B9`: ":soap::tshirt: The garments for the re-print job: *<order>* have arrived! Let's get it done :rocket:" (the order is the line's Order link name).
+- It fires when the line starts matching, so unticking and ticking again posts again.
+- Schedule v34 reads the same box: its "Replacements not in" tag on the re-print goes away.
+
+### What v90 does
+- **Re-prints tab** (next to Mis-ships, with a count of orders): the line items with Replacements Ordered? ✓, Replacements Received? not ✓ and **Reprint Qty** (`fldatIwNPZdUHXWgp`) > 0. Reprint Qty is the rollup of RE-PRINT Order Issues that are In progress, so an old re-print that was never ticked doesn't come back. One extra read at load; if it fails, the tab says so and the rest of Receiving loads as in v89.
+- Each line: a hatched **RE-PRINT replacements** tag (cream/white stripes, black edge, like Schedule's re-prints), PO # (For Reprints), the re-print pieces, and **What purchasing ordered** (Replacement Order, e.g. "PO 101990 · S&S Activewear - Denver: 6 M, 12 L, 6 XL").
+- **Replacements received** (the screen's one yellow button; other lines get black buttons). It asks first, says the line's first receive stays as it is, and says Airtable will post in Slack. Then **one write**: PATCH that line item `{fldeGE2Lyi4ZOA1zF: true}`. Nothing else is written: no counts, no Received, no order status.
+- The line then shows **Replacements received ✓ (purchasing + scheduling notified)** and the order card shows "✓ Replacements in" until the next Refresh drops it.
+- Two panes from 1100px as on the other tabs (list of re-print orders on the left, the picked order on the right); below that, every re-print order is an open card.
+- **On the other tabs:** an order with a re-print still waiting has a **Re-print waiting** tag (list card and open order). A line on the board that is waiting has "RE-PRINT replacements coming".
+- **Normal receiving is unchanged:** same reads (plus the one re-print read), same writes, same staging.
+- **Practice** fakes the tick: "Practice: replacements received (not saved)", 0 writes.
+
+### Tested (Playwright, mocked Airtable, made-up names)
+- **Normal run, v89 vs v90** at 1440, 1100 and 390: the same scripted run (load, open orders, every tab, search, sort, receive a line with its stage write, Promo and back) makes identical requests and writes. The only difference is v90's one re-print read.
+- **Re-print receive** at 1440, 1100 and 390: the tab counts 2 orders. Replacements received → the confirm (mentions Slack) → exactly **one PATCH**, `fldeGE2Lyi4ZOA1zF: true` on that line. The confirmation shows, and the count drops to 1. One yellow button in the list area.
+- **Practice:** the same run makes 0 writes. The normal practice run also makes 0 writes.
+- **Re-print read fails (500):** the board loads as usual. The tab shows "!" and "Couldn't load the re-prints".
+- No sideways scroll, nothing under 12px, no console errors.
+
+### Open
+- Re-prints that use garments already in the shop (nothing ordered) never show here, since Replacements Ordered? isn't ticked.
+- The vendor menu doesn't filter the Re-prints tab, but search does.
+- Proposed Airtable "Reprint Ready?" formula for Stephen: see the v90 hand-off (not built).
+
+## 2026-11-18 · v91: re-print line cards open
+Stephen on v90 (live, order 11097, two LA Apparel 1801GD lines): "these cards don't open". The order cards on the left switched orders, but the line cards were static, and on real data **What purchasing ordered** (`fldLaOaYriGPxxQMu`) was empty on all 4 open re-print lines, so a card showed nothing but the button.
+
+### Where the re-print sizes are (read 2026-11-18, nothing changed in Airtable)
+- The `[RP] S/M/L/...` number fields are on **Order Issues** (`tblEplYB3mtIBBcpi`).
+- **Line Items** already rolls them up: `[RP] <size> Rollup (from Order Issues)`, XS `fldJKbWbILEYGfs44`, S `fldjri4pqa6YXFUZC`, M `fldCmuUO2XEGGxRam`, L `fldBuyVNoKyVSW0qb`, XL `fldlN2SIlXxVgRmjj`, 2XL `fldCM8nlLi39aZWLG`, 3XL `fldZEdt7izsp46obF`, 4XL `fldOhVT2IKE5ES7cR`, 5XL `fld7IGxvzH3odIgcB`, OSFA `fldfRo6ETos0AmyDM`. They use the same filter as Reprint Qty (RE-PRINT issues that are In progress), so they add up to it.
+- Live, 11097 has S 5 · M 12 · L 12 · XL 6 · 2XL 1 = 36 on each line. 10876 has OSFA 50, and 11023 has 105 split by size.
+- None of the 4 has a **Replacement Supplier** (`fldqPZ5EUCHAE10eu`).
+
+### What v91 does
+- **A re-print line opens and closes like the other lines.** Tap the row, or press Enter or Space; it has aria-expanded. The first line still waiting in the picked order starts open. A closed line still shows **Waiting** or **✓ Received** and the pieces.
+- **Row tags, like normal lines:** RE-PRINT replacements, vendor, PO # (For Reprints), and Note when there are order notes. The vendor is the Replacement Supplier when one is set. Its names come from one Suppliers read, made only when the Re-prints tab shows and only if a line has one. Otherwise the vendor is the line's own.
+- **Open card:**
+  - order notes;
+  - a read-only **Size / Re-print** table with a total. If the sizes don't add up to Reprint Qty, it says so. With no sizes, it shows the total and points to the re-print in the Damage Log;
+  - **What purchasing ordered**, only when it's filled;
+  - **Replacements received**.
+- **Still one yellow button:** the first waiting line's. After a receive, that line stays open with its ✓, and the next waiting line opens with the yellow button.
+- **Quotes cleaned for display:** customer and Ref sometimes arrive CSV-quoted, e.g. `"11097-""Sanpo Studios, llc"""-LA Apparel-1801GD-Ash`. They are cleaned everywhere Receiving shows them: list cards, open orders, line refs, toasts, box labels, job sheet, Promo. They are never written back. Search still uses the raw text, which still matches.
+- **The only write is unchanged:** PATCH `{fldeGE2Lyi4ZOA1zF: true}`. The re-print read now also asks for the size rollups, Replacement Supplier and order notes.
+
+### Tested (Playwright, mocked Airtable, made-up names)
+- **Normal tabs, v90 vs v91** at 1440, 1100 and 390: identical requests and writes, leaving out the re-print read (which has new fields). The normal run makes no Suppliers read.
+- **Re-print cards** at 1440, 1100 and 390, live and practice:
+  - The first waiting line starts open and the second starts closed.
+  - Tapping closes and opens a line. Enter opens it and Space closes it. Tapping the proof thumbnail doesn't toggle the line.
+  - The size table reads S 5 M 12 L 12 XL 6 2XL 1 Total 36.
+  - An empty "What purchasing ordered" isn't shown. The Replacement Supplier name shows.
+  - At most one yellow button is visible.
+- **Receive:** exactly one PATCH `{fldeGE2Lyi4ZOA1zF:true}` live, 0 in practice. The normal practice run also makes 0 writes.
+- **Quotes:** the customer and Ref show without quotes on the Re-prints tab and on normal tabs.
+- No console errors, nothing under 12px, no sideways scroll.
+
+### Open
+- On a phone only the first waiting line starts open (one yellow button). If receiving wants every re-print line open on a phone, that is a one-line change.
