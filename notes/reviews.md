@@ -270,3 +270,20 @@
   - Jillyan → Nicole added.
 - **Annabelle moved to Whitney's crew,** so her manager review was switched from Nicole to Whitney (not started yet). Nicole now has 7 manager reviews, Whitney 3.
 - **About the third peer (told Stephen):** it moves the score by about 0.1–0.3 at most. It matters as a safety net: peer comments need 2 sent, so anyone with exactly 2 shows no peer comments if one reviewer misses it. Plan a mid-cycle check (around Nov 25) for unsent peer reviews.
+
+### 2026-12-01 · App v2 + worker v2: emailed links that break, and getting stranded at "Open your link"
+- **Emailed link didn't work (Garrett):** the email automation sends Markdown. A v1 link code is base64url and can contain "_". Two underscores turn the text between them into italics and drop the underscores, so the link no longer matches.
+  - About 1 link in 7 had 2+ underscores. That fits Whitney needing 3 emails and TeeJ needing a resend.
+  - **Worker v2** (`workers/pine-reviews-v2.js`) makes link codes 64 hex characters, which nothing reformats. `/r/version` → 2.
+  - Links already sent keep working, because only the hash is stored.
+  - **Stephen must paste v2 into Cloudflare.** Until then, use Send on WhatsApp or Copy for anyone whose email link fails.
+  - Tests: `workers/test/reviews-worker-v2.test.mjs` (17) + v1 (17), all pass.
+- **Logged out with no way back in:** v1 kept the link only in sessionStorage and wiped it from the address bar. Closing the tab, Safari dropping it, or opening a Home Screen icon saved after the wipe all landed on "Open your link".
+  - **App v2** (`pine-reviews-v2.html`, `reviews.html` now points to it):
+    - the device remembers the link (localStorage), and the PIN is still asked every new visit;
+    - the `#k=` code stays in the address bar, so Add to Home Screen keeps it;
+    - ⚙ › **Forget this device** signs out and clears the link (shared computers);
+    - the no-link screen says to use the newest link.
+  - Works with worker v1 or v2.
+  - Tests: end-to-end 50/50 against worker v2 on a fake Airtable, including new tab / reload / forget-device checks.
+- **Garrett added as Admin** by Stephen.
