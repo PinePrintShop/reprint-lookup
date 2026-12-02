@@ -4093,3 +4093,11 @@ Stephen on 11252 (front print, Front Hem clip label, left sleeve embroidery, siz
   - the hem label spot on a tee photo
   - regression on a normal print job: all the same
   - the two-block embroidery proof: identical to v294
+
+## 2026-12-02 — v296: centering by shape, and "Center on…"
+Stephen, order 11152 (framed arch art; the customer said the prints came out off center): "how is this figuring out visual center vs true center" → "yes to 2 plus 4". Seps centers the film, so nothing changes for the press.
+
+- **Visual center = the balance point of the art's shape**, not its ink. The art is turned into a solid silhouette (gaps of about 1% of the width closed, holes filled in), so heavy shading or stippling on one side no longer pulls it. Something sticking out (a wing, a tail) still counts, by its area.
+- **"Center on…"** (Placement, next to True center / Visual center): tap the left edge, then the right edge, of what should sit on the center line, e.g. a frame or the main word. The print moves so the middle of the two taps is on the center line, and the Visual center note goes on the proof. Esc or the button again cancels. With Centre line on, the two picked edges stay marked in yellow and the line reads "centered here". True center and Visual center clear it.
+- Checked on the 11152 sep: ink balance 0.39″, shape balance 0.36–0.37″, the arch's own middle about 0.45″ right of the art box's middle. All the methods agree within about 1/8″ on this art, so the mockup wasn't the cause of the off-center shirts.
+- Tested with Playwright on a quick mockup (no Airtable writes): Visual center moves −7/16″, Center on… on the arch moves −1/2″ and adds the note, Esc cancels, no page errors.
