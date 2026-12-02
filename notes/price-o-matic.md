@@ -522,3 +522,10 @@ Stephen: "we found out that there are way more additional tariffs on fabric so w
 - **On screen:** the Import bandanas screen now says "Cost includes a 25% tariff on the bandana and screens." (read from the rate), so reps can see it.
 - **Already-built quotes keep their price:** a quote line added before v119 (in the saved cart on that computer, or a saved quote) keeps the unit price it was given. Edit the line and add it again to re-price it at 25%.
 - Tested with mocked Airtable, old v118 vs new v119, all 50 priced import combos (3 weights × 1c/4c/6c/DIGITAL × 100/300/600/1000/2500): only the tariff and price moved; bandana price, screens and freight unchanged; all other products and rates identical. Examples: 80 GSM 1c @ 300 $8.90 → $9.90; 80 GSM 1c @ 100 $14.05 → $15.50; 55 GSM 1c @ 1000 $5.20 → $5.80; 80 GSM DIGITAL @ 2500 $6.25 → $6.95. No page errors.
+
+## 2026-12-02 · v120: pricing-only mode (`pricing.html`)
+Stephen: "can I get a price o matic that doesn't have the order and review just the new updated pricing etc".
+- New permanent link `pricing.html` opens v120 with `?quote=1`. The bar reads "Pricing", the Quote › Order › Review steps are gone, and so is every "Create order →" button (the quote's button and the phone footer's). The builder, the quote and Quote PDF work the same.
+- `price-o-matic.html` without `?quote=1` is unchanged. The self-update keeps `?quote=1`, since it carries the address over.
+- When a new Price-O-Matic version ships, update both `price-o-matic.html` and `pricing.html`.
+- Tested with Playwright (desktop and phone): pricing mode has no steps or Create order button; normal mode still shows Quote › Order › Review; no page errors.

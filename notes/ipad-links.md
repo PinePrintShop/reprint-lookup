@@ -29,7 +29,8 @@
 | Day Fill | `pine-day-fill.html` | v15 (replaced by Schedule) |
 | Schedule | `pine-schedule.html` | v38 (sales rep in job details) · v37 (search finds printed jobs; grey = ✓ Printed) · v36 (quieter PP suggested pill) · was v35 |
 | Pine Central | `pine-central.html` | v176 |
-| Price-O-Matic | `price-o-matic.html` | v119 |
+| Price-O-Matic | `price-o-matic.html` | v120 |
+| Pricing (Price-O-Matic, pricing only) | `pricing.html` | v120 ?quote=1 |
 | Line Item Review | `pine-line-item-review.html` | v64 (one card per order on Ready to send; Preview approval under Send for signature; ⋯ menu) |
 | Create order | `create-order.html` | v30 (side panel standard) |
 | Reconnect (was Sales Targets; desktop office app) | `reconnect.html` | v7 (shared side panel; totals in one strip) |
