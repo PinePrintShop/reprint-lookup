@@ -225,3 +225,9 @@ Stephen: damage found after a job was marked complete in Catching (by shipping, 
 
 
 Checked 2026-11-16 (automations): "New Order Issue Notification" emails on every Order Issue created, with no condition, so issues made here still send it. "Categorize Order Issues & Status" only acts when Originator is set, so the Category written here is kept.
+
+## 2026-12-07 · Audit (no new version) + worker v59
+- 60 days: 208 issues (195 from QC). The approval automation ran with no failures.
+- **Refunds approved in Airtable never reached the bookkeeper.** 23 orders since Sep 24 (about $2.9k) had no Refund Request; the email automation last ran on Oct 13. Only the Damage Log's Approve writes the request. Fix: worker v59 sends the request for refunds approved anywhere, one per order, within ~15–25 minutes. The backlog is handled by hand.
+- 28 issues were Awaiting Review on Dec 7 (oldest 20 days). 13 customer-reported issues have no team or reason. Possible duplicates: 11121 (Mill Flaw), 10986 (Wrinkle), 11097 (36 pcs).
+- 11131: the refund formula shows $1,000 (50 hats × price). The rep's note asks for 50% ($500). Set the per-piece override before it's paid.
