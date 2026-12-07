@@ -603,3 +603,12 @@ Stephen: "it is taking a long time to read the drive" (then "probably just a big
   - The cron's full build matched 11131 and 10500 and left out a Client Provided original.
   - A tap then made 0 Drive calls.
   - A new file (11300) appeared after the next run, which searched only recent files and read 2 folders.
+
+## 2026-12-07 · v59: refund requests from refunds approved in Airtable
+The Damage Log audit found 23 orders of approved refunds (Sep 24 – Dec 7, about $2.9k) with no request to the bookkeeper. The "Refund Request (one per order)" automation last ran on Oct 13. Refunds were being approved straight in Airtable, and only the Damage Log's Approve wrote the request. Stephen: "let's make that go to them easier and not have as many steps."
+- New `refundSweep` on the 15-minute cron (needs `PINE_KV` and the Airtable write token, the same token as the other sweeps). It picks Order Issues that are Approved, Resolution REFUND, have a refund amount above 0, are not In Refund Request, were created in the last 180 days, and were last changed 10+ minutes ago. The 10-minute wait is so a Damage Log approval, which sends its own request within seconds, isn't sent twice.
+- It groups them by order, up to 8 orders a run. For each order: the issues get In Refund Request, then ONE write to the Order (Refund Request Amount, Details, Count + 1, At). That write fires the existing automation, so finance gets one email, or an additional one when the order already had a request.
+- Details list each line item with its amount and the damage description, followed by "Approved in Airtable; sent by the worker."
+- **First run:** it only saves the refunds that are already approved and unsent (KV `rr:skip`) and sends nothing for them. That backlog is being handled by hand with the bookkeeper.
+- If the Order write fails, the issues are un-marked so the next run tries again, so no email is lost and none is doubled.
+- Tested in Node with Airtable and KV mocked: the first run sent nothing; then two orders got one write each (the second marked as additional); unapproved, $0 and already-in-request issues were skipped; a third run wrote nothing; a failed order write was undone and retried once.

@@ -58,6 +58,7 @@ body{margin:0;background:var(--p-cream-lt)}
 const $=id=>document.getElementById(id);
 // newest first. tiny = a one-line edit that does the same job, for when pasting the whole file is a pain
 const VERSIONS={
+  59:{what:'Refunds reach the bookkeeper wherever they\'re approved: every 15 minutes the worker sends one refund request per order for refunds approved straight in Airtable (the Damage Log already sends its own). The first run only remembers the refunds already approved and not sent, and sends nothing for them. Just paste and deploy.'},
   58:{what:'Reprints\' Has DST opens in about a second: the worker keeps the DST list saved and adds new stitch files every 15 minutes in the background (the whole list is rebuilt once a day). Same Embroidery-only rules as v57.'},
   57:{what:'Same as v56 (the DST stitch file search for Reprints), but it only counts .DST files in an order\'s Embroidery folder; a .DST in Client Provided is the customer\'s original and is left out. Needs the Workers Paid plan (the search makes more Drive calls than the free plan allows).'},
   56:{what:'Reprints can find past embroidery that has a stitch file: a new read-only search for every .DST file in the shared drive and the order (or imprint, e.g. 11131-A) whose Embroidery folder it sits in (GET /proxy/drive/dst). Nothing else changes.'},
