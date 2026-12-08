@@ -4113,3 +4113,11 @@ Stephen, same file, layer picker open: "why doesn't it bring in these colors?".
 - A .psd's layers name the inks only when every ticked layer is named like an ink. "4685 EZP", "4685 Base" and "4685 EZP copy" didn't count, so the app guessed (≈622, Black, ≈4675, ≈2035).
 - Now a Pantone number followed by EZP, Base, BB, UB, UW or HB counts as an ink name, as OW and DC already did, and a trailing "copy" is ignored. The ink list from that file is 4685 EZP, 4685 Base, 4685 EZP, 5517 OW, 559 OW, 485OW and BLK; the chips read "from the file"; and the print order reads 4685 EZP, 4685OW, 5517OW, 559OW, 485OW, BLK, with BASE on its own line as before.
 - Tested with Playwright on a quick mockup with that file. No page errors.
+
+## 2026-12-08 · v299: busy proofs with a size tag stay tidy
+Stephen, with the 11300 proof (left chest, back, both sleeves, size tag): "Orders with a lot going on start getting pretty wild."
+- With a size tag, the blue PLEASE NOTE sits at a fixed spot right of APPROVED (as the art department's tag proofs). When a print's colours wrapped to a second row they ran into it, and the Visual center warning was pushed off the bottom of the page.
+- Now page 1 measures the info blocks first. If they would reach the note, the blocks and the bottom of the garments move up just enough (at most 1.4″) to clear it.
+- With a tag, the Visual center warning goes to the right of the blue note instead of under it, so it stays on the page. If even its smallest size doesn't fit, everything above moves up a little more.
+- Proofs without a size tag come out pixel-identical to v298. Ordinary tag proofs (one row of colours) move up about 1/16″, so the colours no longer touch the note.
+- Tested with Playwright on a quick mockup (no Airtable writes): a 5-imprint tag order with 6 back colours and a Visual center note (before: overlap and warning on the page edge; after: clear), a front + back + tag order, and front + back and 4-imprint orders without a tag (identical). No page errors.
