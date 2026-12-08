@@ -18,7 +18,7 @@
 |---|---|---|
 | Operator | `pine-operator.html` | v139 (signed packet = ✓ Signed; skipped mockup initials are a grey note) |
 | Catching | `pine-catching.html` | v182 (the Line items list stays where it was when you tap a line item; a print whose line item isn't on an order doesn't show) · v181 (a line item done on a shared print shows done on both Catching iPads: Imprints › Caught Cards; 11022) |
-| Damage Log | `damage-log.html` | v25 (+ Add damage for damage found after Catching) |
+| Damage Log | `damage-log.html` | v26 (old refunds sent the old way no longer show as Finish sending) |
 | Ink Queue | `pine-ink-queue.html` | v108 (signed packet = ✓ Signed; one signed row per colourway) |
 | Purchasing | `pine-purchasing.html` | v124 (Tab moves between Blank cost boxes) · was v123 (View email shows the email in the app, no Google sign-in, with worker v55; Backorders tab since v121) |
 | Receiving | `receiving.html` | receiving-dashboard v91 (Re-prints tab: line cards open to the re-print sizes; "Replacements received" ticks Replacements Received?, which posts the re-print Slack message) |
