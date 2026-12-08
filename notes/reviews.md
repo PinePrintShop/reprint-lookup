@@ -293,3 +293,9 @@
 - v3 leaves everyone with the Admin role out of the Results and Check-ins lists. Owners aren't reviewed. Setup still lists them, so they can get links.
 - App-only change; no worker deploy needed. `reviews.html` → v3.
 - End-to-end 50/50.
+
+### 2026-12-08 · App v4 + data fixes
+- Stephen does a check-in about himself for Garrett. v3 hid all Admins, so Garrett couldn't see it. v4 shows an Admin in Results/Check-ins only when a form is about them.
+- Peer review Adrianna → Patrick (my own Nov 19 re-pointing) changed to Mike → Patrick, as Stephen intended.
+- Nicole's manager review of Erik: Reliability 3 → 4 at Nicole's request (relayed by Stephen). Logged in the Activity log.
+- App-only change; no worker deploy needed. `reviews.html` → v4. End-to-end 50/50.
