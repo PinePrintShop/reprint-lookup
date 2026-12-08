@@ -4121,3 +4121,8 @@ Stephen, with the 11300 proof (left chest, back, both sleeves, size tag): "Order
 - With a tag, the Visual center warning goes to the right of the blue note instead of under it, so it stays on the page. If even its smallest size doesn't fit, everything above moves up a little more.
 - Proofs without a size tag come out pixel-identical to v298. Ordinary tag proofs (one row of colours) move up about 1/16″, so the colours no longer touch the note.
 - Tested with Playwright on a quick mockup (no Airtable writes): a 5-imprint tag order with 6 back colours and a Visual center note (before: overlap and warning on the page edge; after: clear), a front + back + tag order, and front + back and 4-imprint orders without a tag (identical). No page errors.
+
+## 2026-12-08 · v300: the size tag's art box keeps its corner
+Stephen, 11300 proof on v299: "better! but now this is happening". The first garment's area starts at 2.56″, left of where the tag box ends (3.13″), and a garment photo's white margin is painted over its whole area. The photo was drawn after the tag, so it cut a notch out of the box's top right corner. This was already the case in v298; it's easiest to see on a dark shirt.
+- The tag block is now drawn after the garments.
+- Tested with Playwright (a white-backed garment stand-in, black shirt): v298/v299 white in the box corner, v300 the box colour. No page errors.
