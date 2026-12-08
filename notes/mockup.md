@@ -4107,3 +4107,9 @@ Stephen, with a customer's WORKING_…_SEPS.psd: "looks like the mockup creator 
 - The file is RGB with 7 ink-named layers (BLK, 485OW, 559 OW, 5517 OW, 4685 EZP, 4685 Base, 4685 EZP copy) plus one spot channel, 158M-BB. Any ink channel used to send a .psd down the "finished seps" path, which skipped the layer picker and used the channels only. The mockup showed only the composite, with 158M-BB as the one ink.
 - Now the layer picker opens when 2+ visible layers are named like inks and they outnumber the spot channels. Sep Maker's -SEPS.psd, where the inks are the channels, still opens from its channels. The info line notes the spot channels that aren't drawn.
 - Tested with Playwright on a quick mockup with that file (kept out of the repo). v296: no picker, inks ["158M-BB"]. v297: the picker opens with the 7 ink layers ticked and both BACKGROUND layers off. No page errors.
+
+## 2026-12-08 · v298: a .psd's ink layers give the colours
+Stephen, same file, layer picker open: "why doesn't it bring in these colors?".
+- A .psd's layers name the inks only when every ticked layer is named like an ink. "4685 EZP", "4685 Base" and "4685 EZP copy" didn't count, so the app guessed (≈622, Black, ≈4675, ≈2035).
+- Now a Pantone number followed by EZP, Base, BB, UB, UW or HB counts as an ink name, as OW and DC already did, and a trailing "copy" is ignored. The ink list from that file is 4685 EZP, 4685 Base, 4685 EZP, 5517 OW, 559 OW, 485OW and BLK; the chips read "from the file"; and the print order reads 4685 EZP, 4685OW, 5517OW, 559OW, 485OW, BLK, with BASE on its own line as before.
+- Tested with Playwright on a quick mockup with that file. No page errors.

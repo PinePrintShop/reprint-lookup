@@ -39,7 +39,7 @@
 | Order (desktop first; internal order status page that every app will link to) | `order.html` | v2 (simpler: status bar + blockers + big mock-ups, Open in… menu; read-only) · was v1 (imprints, line items, issues, notes) |
 | Sep Maker (desktop, art dept) | `sep-maker.html` | v61 |
 | Laser Prep (desktop, art dept: sep PSD ready for the Saati 8012 / Xitron) | `laser-prep.html` | v1 |
-| Mockup Maker (desktop, art dept) | `mockup.html` | v297 (a layered .psd with a spot channel opens on its layers first) · v296 (visual center by shape, Center on…) |
+| Mockup Maker (desktop, art dept) | `mockup.html` | v298 (.psd ink layers like "4685 EZP" / "4685 Base" give the colours) · v297 (a layered .psd with a spot channel opens on its layers first) · v296 (visual center by shape, Center on…) |
 | Sticker Proof (now in Mockup Maker) | `sticker-proof.html` → `mockup.html` | – |
 | Topo Packing (desktop office: carton labels + packing list) | `topo-pack.html` | v12 (reads POs with an Expected Receipt Date column) |
 | Approve (customer page: order approval + signing, prototype) | `approve.html` | v19 (signed copy: initials only in the boxes) |
