@@ -4126,3 +4126,10 @@ Stephen, with the 11300 proof (left chest, back, both sleeves, size tag): "Order
 Stephen, 11300 proof on v299: "better! but now this is happening". The first garment's area starts at 2.56″, left of where the tag box ends (3.13″), and a garment photo's white margin is painted over its whole area. The photo was drawn after the tag, so it cut a notch out of the box's top right corner. This was already the case in v298; it's easiest to see on a dark shirt.
 - The tag block is now drawn after the garments.
 - Tested with Playwright (a white-backed garment stand-in, black shirt): v298/v299 white in the box corner, v300 the box colour. No page errors.
+
+## 2026-12-08 · v301: smaller flat sleeves, bigger front and back on page 1
+Stephen, 11300 proof (front, back, both long sleeves, size tag): "ideas for putting more focus on the garments and less on the sleeve?" → "just make the sleeve references smaller and the garments bigger".
+- When an order has a front or back print, each flat sleeve on page 1 gets half a garment's width; the front and back share the rest. With both sleeves that's about 2.8″ per shirt instead of 2.1″.
+- The sleeve info blocks get three quarters of a garment's width, so their text doesn't shrink further.
+- Sleeve-only orders, and orders without sleeves, are laid out as before. Each sleeve still has its own close-up page.
+- Tested with Playwright on a quick mockup (left chest, back, two sleeves, size tag; and front + back + tag). No page errors.
