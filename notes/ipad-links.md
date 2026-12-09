@@ -36,8 +36,8 @@
 | Reconnect (was Sales Targets; desktop office app) | `reconnect.html` | v7 (shared side panel; totals in one strip) |
 | KPIs (desktop office app) | `pine-kpi.html` | v24 |
 | Reprints (desktop office app) | `reprints.html` | v11 (🧵 Has DST: only past imprints with a .DST stitch file in Drive; needs worker v56) · v10 (side panel standard) |
-| Order (desktop first; internal order status page that every app will link to) | `order.html` | v2 (simpler: status bar + blockers + big mock-ups, Open in… menu; read-only) · was v1 (imprints, line items, issues, notes) |
-| My Orders (sales reps, phone first + laptop; each rep's orders in production) | `my-orders.html` | v1 (Needs you first, then by step; tap → Order page; read-only) |
+| Order (desktop first; internal order status page that every app will link to) | `order.html` | v3 (← back button when opened from My Orders) · v2 (simpler: status bar + blockers + big mock-ups, Open in… menu; read-only) · was v1 (imprints, line items, issues, notes) |
+| My Orders (sales reps, phone first + laptop; each rep's orders in production) | `my-orders.html` | v2 (a way back from the Order page) · v1 (Needs you first, then by step; tap → Order page; read-only) |
 | Production Overview (production manager, desktop; open orders in lists + notes & reminders on jobs) | `pm-overview.html` | v1 (Reminders, Garments, Reprints, Issues, Late & at risk, Today / tomorrow; notes saved to Job Notes) |
 | Sep Maker (desktop, art dept) | `sep-maker.html` | v61 |
 | Laser Prep (desktop, art dept: sep PSD ready for the Saati 8012 / Xitron) | `laser-prep.html` | v1 |
