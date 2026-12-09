@@ -60,3 +60,13 @@ Stephen: "making it even simpler and just a quick status. Idea is customer reach
 Stephen, on 11168, which read "On the schedule · Thu Dec 3" on Dec 9: it printed and wasn't marked finished, or it was bumped and the schedule wasn't moved. Either way a rep could promise a date that's gone.
 - When the earliest unprinted print date is before today, the line reads **"Scheduled · Thu Dec 3 · not marked printed"**, and "schedule passed" is added to Check with production. Reprinting orders get the same wording.
 - Tested (mocked Airtable, laptop + iPhone 13), an order scheduled 6 days ago and not finished: "Scheduled · Thu Dec 3 · not marked printed", Check with production · late, schedule passed. No page errors.
+
+## 2026-12-09 · v5: a plain status card, not the Order page
+Stephen, on 11246's Order page (signed-page notes, mock-ups, proof flags): "I don't think that information is needed ... strip this down to just a status in the production queue so sales can easily find where a job is at in production if there client asks". On the draft: "i like it".
+- Tapping a line now opens a card **inside My Orders** (`#o=<order #>`, so the phone's back works):
+  - order #, customer, due date (or Late · was due …)
+  - where it is (big), plus "Check with production" when something's off
+  - **Garments:** All in · Ordered · expected <date> · n of m in · Not ordered yet
+  - **each print:** Not scheduled yet · Scheduled <day time> · On press now · Printed <day> · Caught <day> · Was scheduled <day> · not marked printed
+- "← My orders" (or back) returns to the list. No mock-ups, no notes, no proof flags. The Order page is no longer linked from My Orders.
+- Tested on an iPhone 13 screen (mocked Airtable): cards for an on-schedule order and a past-schedule order; ← My orders and the phone's back both return to the 10-row list. No page errors.
