@@ -770,3 +770,9 @@ Stephen: "a suggest Ping Pong sounds good and that will allow us to review them 
 - Mike: "when I click a card, I'd love to see the sales person in that list of info".
 - The job pop-up now shows **Sales rep** under Customer, from the imprint's lookup of the order's Sales Rep (`fldD6JJ83pQ2LtEPk`). One more field on the existing reads; nothing written.
 - Tested (Playwright, mocked Airtable): the field is requested, plain and {name} lookup values parse, and the pop-up shows "Sales rep · Patrick"; no errors.
+
+## 2026-12-09 · v39: the PO in a job's details
+Mike: "can I get the PO to show up on my scheduler? preferably on the card when it's clicked open ... it could even just go under job".
+- Clicking a card now shows **PO** under Job: the garment PO # from the order's line items (the imprint's PO Lookup, `flda3lzKM2bmlNlPU`). A PO that repeats is listed once; several are comma-separated. Nothing shows when there's no PO yet.
+- One more field on the existing reads. Nothing written; nothing else changed.
+- Tested with mocked Airtable (practice): the card reads "Job: Back print | PO: 100526, 100531" for a job whose lines carry 100526 twice and 100531; v38 has no PO row. 0 writes, no page errors.
