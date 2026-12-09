@@ -98,3 +98,8 @@ Stephen: "a way to also just add tasks etc to a list as well as notes and update
 - North Gym's REFUND issue reads "11306-A"
 - 3 POSTs to Job Notes, all with Kind set
 - no page errors
+
+## 2026-12-09 · v3: To do means just the tasks
+Stephen: "when i select an order and go back to tasks the order just stays around vs just focusing on tasks".
+- Switching tabs, or tapping To do again, closes the open order, and the right side goes back to At a glance. Clicking a task that has an order still opens it.
+- Tested (mocked Airtable, laptop + iPhone 13): open an order, tap To do, and the right side reads "At a glance". No page errors.
