@@ -32,3 +32,26 @@ Stephen: "Ways to track orders and status so sales can see where an order is at 
 Stephen: "there is no back button on my orders". On a phone's home-screen app there's no browser back, so a tapped card was a dead end.
 - Cards open `order.html?order=N&back=my-orders.html`. Order v3 shows **← My Orders** in its top bar, which goes back (keeping practice). From My Orders, the Order page also hides its shop-wide search row.
 - Tested on an iPhone 13 screen: card → Order page → ← My Orders → back on the list (8 cards). No page errors.
+
+## 2026-12-09 · v3: just a quick status
+Stephen: "making it even simpler and just a quick status. Idea is customer reaches out asking how it is going". Then: one list; reps say it in their own words; no customer sentence. On the mock-up: "I like it".
+- **One line per order** (the rep's own, in production, due soonest first): order #, customer, where it is, and the due date (or **Late**, was due …).
+- **Where it is**, in plain words:
+  - Getting garments
+  - Getting ready
+  - On the schedule · <day> (the earliest unprinted print date)
+  - Printing
+  - Printed, packing
+  - Ready to ship / Ready for pick-up
+  - Reprinting (any Delayed - Mis-Print status)
+- **"Check with production · <reason>"** in small red: late, mis-print, mis-ship, garments short (fewer received than ordered), or damage being sorted (an open REFUND / RE-PRINT issue). It means ask before promising a date.
+- **Top:** the rep's name and a search box. Tap a line for the Order page (← My Orders comes back).
+- **Removed:** Needs you, the At risk / Late tabs, the step groups, the 7-step bar, the "Changed" chips.
+- **Fixes from the v2 review:**
+  - mis-print orders read Reprinting, not Ready to ship
+  - no work-day count, so no "today" on a weekend
+  - issue text isn't shown, so no raw record IDs
+  - after a 429 the app waits about 30 s and retries instead of failing
+  - line items, imprints and issues load one after another
+  - the name picker says so when nobody has orders in production
+- **Tested** with mocked Airtable on a laptop and an iPhone 13 screen, 10 orders across every state. No page errors, 0 writes.
