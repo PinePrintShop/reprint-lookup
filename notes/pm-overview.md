@@ -103,3 +103,8 @@ Stephen: "a way to also just add tasks etc to a list as well as notes and update
 Stephen: "when i select an order and go back to tasks the order just stays around vs just focusing on tasks".
 - Switching tabs, or tapping To do again, closes the open order, and the right side goes back to At a glance. Clicking a task that has an order still opens it.
 - Tested (mocked Airtable, laptop + iPhone 13): open an order, tap To do, and the right side reads "At a glance". No page errors.
+
+## 2026-12-09 · v4: a print date that has passed
+Stephen, on 11168, which read "On the schedule · Thu Dec 3" on Dec 9: it printed and wasn't marked finished, or it was bumped and the schedule wasn't moved. Either way a rep could promise a date that's gone.
+- When the earliest unprinted print date is before today, the line reads **"Scheduled · Thu Dec 3 · not marked printed"**, and "schedule passed" is added to Check with production. Reprinting orders get the same wording.
+- Tested (mocked Airtable, laptop + iPhone 13), an order scheduled 6 days ago and not finished: "Scheduled · Thu Dec 3 · not marked printed", Check with production · late, schedule passed. No page errors.

@@ -55,3 +55,8 @@ Stephen: "making it even simpler and just a quick status. Idea is customer reach
   - line items, imprints and issues load one after another
   - the name picker says so when nobody has orders in production
 - **Tested** with mocked Airtable on a laptop and an iPhone 13 screen, 10 orders across every state. No page errors, 0 writes.
+
+## 2026-12-09 · v4: a print date that has passed
+Stephen, on 11168, which read "On the schedule · Thu Dec 3" on Dec 9: it printed and wasn't marked finished, or it was bumped and the schedule wasn't moved. Either way a rep could promise a date that's gone.
+- When the earliest unprinted print date is before today, the line reads **"Scheduled · Thu Dec 3 · not marked printed"**, and "schedule passed" is added to Check with production. Reprinting orders get the same wording.
+- Tested (mocked Airtable, laptop + iPhone 13), an order scheduled 6 days ago and not finished: "Scheduled · Thu Dec 3 · not marked printed", Check with production · late, schedule passed. No page errors.
