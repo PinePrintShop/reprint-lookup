@@ -176,3 +176,8 @@ Playwright with mocked Airtable and made-up names (scratchpad `order1/t1.js`), c
   - at most one yellow button
   - no sideways scroll at 1440, 1024 or 390
   - 8 GETs for an order
+
+## 2026-12-09 · v3: back button
+- Opened with `&back=<page>.html` (a Pine page in this folder only), the bar shows "← <app name>" (My Orders, Overview, Schedule, Damage Log, Receiving; otherwise "Back"). The target is kept while moving between orders.
+- From My Orders (`back=my-orders.html`) the search / Active orders row is hidden, so a rep sees only their order.
+- Nothing else changed.

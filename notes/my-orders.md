@@ -27,3 +27,8 @@ Stephen: "Ways to track orders and status so sales can see where an order is at 
 - **Same rules as the Order page:** v1 copies Order v2's field maps and `stages()` as they are, so the two always agree. Loading: the orders in production (1 list), then that rep's line items, imprints, Order Issues and Backorders by record ID (batches of 40). GET only; practice mode shows the tag.
 - **Tested** with mocked Airtable on a laptop (1440 wide), an iPhone 13 and the name picker. Two reps, 9 orders spread across every step, including an order issue, a backorder, a not-initialed proof, Hard with no date, late, at risk, pick-up and a "changed" order. No page errors, 0 writes.
 - **Not in v1 (on purpose):** Slack or email, orders before production, other reps' orders (they can switch names if they need to cover).
+
+## 2026-12-09 · v2: a way back
+Stephen: "there is no back button on my orders". On a phone's home-screen app there's no browser back, so a tapped card was a dead end.
+- Cards open `order.html?order=N&back=my-orders.html`. Order v3 shows **← My Orders** in its top bar, which goes back (keeping practice). From My Orders, the Order page also hides its shop-wide search row.
+- Tested on an iPhone 13 screen: card → Order page → ← My Orders → back on the list (8 cards). No page errors.
