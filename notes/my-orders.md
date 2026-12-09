@@ -70,3 +70,24 @@ Stephen, on 11246's Order page (signed-page notes, mock-ups, proof flags): "I do
   - **each print:** Not scheduled yet · Scheduled <day time> · On press now · Printed <day> · Caught <day> · Was scheduled <day> · not marked printed
 - "← My orders" (or back) returns to the list. No mock-ups, no notes, no proof flags. The Order page is no longer linked from My Orders.
 - Tested on an iPhone 13 screen (mocked Airtable): cards for an on-schedule order and a past-schedule order; ← My orders and the phone's back both return to the 10-row list. No page errors.
+
+## 2026-12-09 · v6: the Airtable status words
+Stephen: "what are the status we use in Airtable? maybe we can copy those for this so the language stays the same" → option B, "since you are right and sometimes people are slow to change a status".
+- Where a job is still comes from its prints and garments, but it's named with the Order Status words. In order:
+
+| Status shown | When | Small line |
+|---|---|---|
+| Delayed statuses (as in Airtable) | any Delayed status | prints <date> |
+| Caught - Awaiting Ship | status says so, or everything printed and caught | ready for pick-up / waiting to ship |
+| On-Press | everything printed, not all caught | printed, being caught |
+| On-Press | something on press or partly printed | printing now / n of m printed |
+| Scheduled, Screened, & Inbound | a print is scheduled, garments not all in | prints <date> · garments expected <date> |
+| Received & Staged | a print is scheduled, garments in | prints <date> |
+| Ready to Order | garments not all ordered | garments not ordered yet |
+| Ordered - In Production | garments ordered, not all in | garments expected <date> |
+| Pre-press | garments in, pre-press not done | garments in · not scheduled yet |
+| Received & Staged | garments in, pre-press done | not scheduled yet |
+
+- A passed print date still adds "not marked printed" and "schedule passed".
+- Tested (mocked Airtable, laptop + iPhone 13), 10 orders, one in each state. No page errors.
+- The Production Overview still uses the plain-words version (it wasn't asked for).
