@@ -27,7 +27,7 @@
 | Seps | `seps.html` | v56 (Sep review flags: ⚑ tag, past sep versions with Best match, Done – no change / sep edited) · v55 (splits signed packets into line pages in the background; signed packet = ✓ Signed; one signed row per colourway) |
 | Screens | `screens.html` | v38 (signed = small chip + Packet link in the mockup footer) |
 | Day Fill | `pine-day-fill.html` | v15 (replaced by Schedule) |
-| Schedule | `pine-schedule.html` | v38 (sales rep in job details) · v37 (search finds printed jobs; grey = ✓ Printed) · v36 (quieter PP suggested pill) · was v35 |
+| Schedule | `pine-schedule.html` | v39 (PO in job details) · v38 (sales rep in job details) · v37 (search finds printed jobs; grey = ✓ Printed) · v36 (quieter PP suggested pill) · was v35 |
 | Pine Central | `pine-central.html` | v176 |
 | Price-O-Matic | `price-o-matic.html` | v120 |
 | Pricing (Price-O-Matic, pricing only) | `pricing.html` | v120 ?quote=1 |
