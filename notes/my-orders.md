@@ -1,0 +1,29 @@
+# My Orders (`my-orders.html` → `pine-my-orders-v1.html`)
+
+A sales rep's own orders in production, on their phone or laptop. Read-only.
+
+## 2026-12-09 · v1
+Stephen: "Ways to track orders and status so sales can see where an order is at in the process ... a dashboard for the sales reps". Then: "Own orders. Phone would be best and laptop as well. They both have the key. Looking for just orders in production only. No slack or email they can just look at the app".
+
+- **Who:** the rep picks their name once (from Orders › Sales Person, `fldSPnWlnzz48ZZDD`). It's remembered on the device (`pine_myorders_rep`) and can be changed from the menu at the top.
+- **Which orders:** Order Status from Ready to Order through Caught - Awaiting Ship, Delayed statuses included. Proofing and awaiting payment are left out, and so are Shipped, Completed, Partially Completed and Cancelled.
+- **Top row:** All · Needs you · At risk · Late (tap to filter, tap again for All) and a search box (order # or customer).
+  - **At risk:** not late, due within 3 work days, and not printed yet.
+  - **Late:** past the due date.
+- **Needs you first.** Only what a rep can sort out:
+  - an Order Issue Awaiting Review
+  - an open backorder
+  - a signed proof marked CHECK or NOT INITIALED
+  - Hard Deadline with no due date (replaces the Slack sweep that was switched off)
+  - ship method Address TBD
+- **Then by where the order is:** Garments → Pre-press → Waiting for a press slot → Scheduled / printing → Catching → Ready to ship / pick up. Each group is sorted by due date.
+- **Each card:**
+  - order #, customer, due date with work days left (or late)
+  - Late / At risk / Hard / Delayed tags
+  - a small 7-step bar, NOW and its detail ("On the schedule · tomorrow 3p")
+  - one line: what needs the rep, else a problem, else what the step is waiting on, else ✓ On track
+  - Tapping it opens the Order page (`order.html?order=…`).
+- **Changed:** a yellow chip ("→ Printing", "New") on orders that moved a step since the rep last looked. The last-seen state is kept on the device (`pine_myorders_seen_<rep>`) and saved when the app is closed or hidden.
+- **Same rules as the Order page:** v1 copies Order v2's field maps and `stages()` as they are, so the two always agree. Loading: the orders in production (1 list), then that rep's line items, imprints, Order Issues and Backorders by record ID (batches of 40). GET only; practice mode shows the tag.
+- **Tested** with mocked Airtable on a laptop (1440 wide), an iPhone 13 and the name picker. Two reps, 9 orders spread across every step, including an order issue, a backorder, a not-initialed proof, Hard with no date, late, at risk, pick-up and a "changed" order. No page errors, 0 writes.
+- **Not in v1 (on purpose):** Slack or email, orders before production, other reps' orders (they can switch names if they need to cover).

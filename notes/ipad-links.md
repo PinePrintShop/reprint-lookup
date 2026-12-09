@@ -37,6 +37,7 @@
 | KPIs (desktop office app) | `pine-kpi.html` | v24 |
 | Reprints (desktop office app) | `reprints.html` | v11 (🧵 Has DST: only past imprints with a .DST stitch file in Drive; needs worker v56) · v10 (side panel standard) |
 | Order (desktop first; internal order status page that every app will link to) | `order.html` | v2 (simpler: status bar + blockers + big mock-ups, Open in… menu; read-only) · was v1 (imprints, line items, issues, notes) |
+| My Orders (sales reps, phone first + laptop; each rep's orders in production) | `my-orders.html` | v1 (Needs you first, then by step; tap → Order page; read-only) |
 | Sep Maker (desktop, art dept) | `sep-maker.html` | v61 |
 | Laser Prep (desktop, art dept: sep PSD ready for the Saati 8012 / Xitron) | `laser-prep.html` | v1 |
 | Mockup Maker (desktop, art dept) | `mockup.html` | v298 (.psd ink layers like "4685 EZP" / "4685 Base" give the colours) · v297 (a layered .psd with a spot channel opens on its layers first) · v296 (visual center by shape, Center on…) |
