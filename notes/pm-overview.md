@@ -58,3 +58,43 @@ Agreed: add a new table; only the production manager writes the notes (from Slac
 - ✓ Done, which sent 1 PATCH with Done + Done At
 - practice mode sent 0 writes
 - no page errors
+
+## 2026-12-09 · v2: a to-do list first, tasks vs updates
+Stephen: "a way to also just add tasks etc to a list as well as notes and updates for orders". The production manager sets the tasks; all managers can open it to see what needs doing today or this week (when the production manager is out); no repeating tasks; the to-do list is the first screen. On the mock-up: reset the due day after each task; "close enough to build out"; publish.
+
+**Airtable:** Job Notes has a new field, **Kind** (`fldlkBVX1R7ndh7Mh`): Task / Update. A note saved by v1 (no Kind) counts as a Task.
+
+**To do (first screen)**
+- Adding a task:
+  - one box, Enter or Add; typing `#11307` in the text links that open order
+  - Due: No date · Today · Tomorrow · Friday · Next Mon · a date (resets to No date after each task)
+  - From: Slack · Verbal · Email · Other
+- Groups: Overdue (red) → Today → This week (through Sunday) → Later → No date.
+- Tick to finish (Done + Done At); tick again to undo. Finished tasks fold under "n finished tasks" (the last 60 days).
+- Clicking a task that has an order opens that order on the right. With nothing open, the right side shows **At a glance**: tasks due today or overdue, more this week, open orders and how many to check with production.
+
+**Orders**
+- Every open order, one line each, as in My Orders v3: where it is, due date / Late, red "Check · <reasons>", and a yellow "n tasks" tag when open tasks are attached.
+- Filters: All · Check with production · Garments · Reprints. Search covers order # and customer.
+- Clicking an order shows on the right:
+  - where it is
+  - Check with production
+  - what it's waiting on (up to 4 lines, from the Order page rules)
+  - reprint steps
+  - **Updates & tasks:** add one (An update / A task with a due day / From), newest first
+  - An update is something that happened (grey dot). A task has a tick box and is also on the to-do list.
+
+**Fixes from v1**
+- Order issues name their prints ("11306-A"), not record IDs. Imprint IDs is a lookup of a link, so the API sends record IDs; v2 matches them to the loaded prints, else uses the line.
+- NO ACTION issues (covered by extras) aren't treated as open problems.
+- After a 429 it waits about 30 s and retries.
+- Loads run one after another, and the to-do list shows before the orders finish loading.
+
+**Not changed:** writes go only to Job Notes; practice mode fakes them; it refreshes every 5 minutes when idle.
+
+**Tested** with mocked Airtable on a laptop and an iPhone 13 screen, 10 orders:
+- 2 tasks added (one linked with #11307 and due Today, one with the due day reset to No date)
+- an update saved on a reprint order, and the Reprints filter
+- North Gym's REFUND issue reads "11306-A"
+- 3 POSTs to Job Notes, all with Kind set
+- no page errors

@@ -4,7 +4,7 @@
      production manager; all managers can open it to see what needs doing today / this week; no repeating tasks; the to-do
      list is the first screen.
      - To do: one box to add a task (type #11307 in it to link that order), a due day (Today · Tomorrow · Friday · Next Mon ·
-       a date). Sorted Overdue → Today → This week → Later → No date; tick to finish (Done + Done At kept; finished fold away).
+       a date; it resets to No date after each task). Sorted Overdue → Today → This week → Later → No date; tick to finish (Done + Done At kept; finished fold away).
      - Orders: every open order, one line each (where it is, due date, red "Check with production"), filters All · Check ·
        Garments · Reprints, search. Click = the order on the right: where it is, what it's waiting on, reprint steps, and its
        timeline of Updates (something that happened; nothing to tick) and Tasks.
@@ -510,7 +510,7 @@ function renderTodo(){
     var f={}; f[JN.note]=v; f[JN.kind]='Task'; f[JN.from]=P.add.from; f[JN.about]='General'; if(P.add.due) f[JN.fu]=P.add.due;
     var m=v.match(/#(\d{4,6})\b/), c=m&&P.byNum[m[1]]; if(c) f[JN.order]=[c.o.id];
     $('addBtn').disabled=true;
-    try{ await addNote(f); $('addText').value=''; toast((PRACTICE?'Practice: ':'')+'Task added'+(c?' to #'+c.num:'')); render(); $('addText').focus(); }
+    try{ await addNote(f); $('addText').value=''; P.add.due='';   /* Stephen: reset the due day after each task */ toast((PRACTICE?'Practice: ':'')+'Task added'+(c?' to #'+c.num:'')); render(); $('addText').focus(); }
     catch(e){ $('addBtn').disabled=false; toast('Not saved: '+(e.message||'Airtable error')+'. Your text is still there.'); } };
   $('addBtn').onclick=add; $('addText').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); add(); } });
   bindTasks($('leftBody'));
