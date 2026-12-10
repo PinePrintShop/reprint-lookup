@@ -108,3 +108,47 @@ Stephen: "when i select an order and go back to tasks the order just stays aroun
 Stephen, on 11168, which read "On the schedule · Thu Dec 3" on Dec 9: it printed and wasn't marked finished, or it was bumped and the schedule wasn't moved. Either way a rep could promise a date that's gone.
 - When the earliest unprinted print date is before today, the line reads **"Scheduled · Thu Dec 3 · not marked printed"**, and "schedule passed" is added to Check with production. Reprinting orders get the same wording.
 - Tested (mocked Airtable, laptop + iPhone 13), an order scheduled 6 days ago and not finished: "Scheduled · Thu Dec 3 · not marked printed", Check with production · late, schedule passed. No page errors.
+
+## 2026-12-10 · v5: the board (from Nicole's sketch)
+Nicole sketched one screen: Master Sched (tall, left), Special Ship and Finishing (top right), notes (bottom right). Stephen: the third box is "finishing / and really all those outliner jobs like waiting on stuff"; Special Ship = Hard Deadlines plus hand-added; Master Sched = today and tomorrow with a way through the week; laptop; ticks saved (option A); title "Notes"; "Publish and we will R&D it". Nicole trials it and we adjust from there.
+
+**Airtable:** Job Notes has a new field, **List** (`fld2UaRpYVZp1cxPY`): Notes / Special Ship / Finishing. Empty = Notes.
+
+**Board (first screen)**
+- **Master schedule:** Today and Tomorrow (Friday → Monday), grouped by press. Each job shows time, #order customer, print · location · qty, and Printed ✓ / Caught ✓ / On press / red "Not marked printed".
+  - **This week ›** shows one day at a time: ‹ › steps through work days (up to 6 ahead); **Today & tomorrow** returns.
+  - Clicking a job opens the order in a side panel (v4's order view: where it is, waiting on, reprints, updates & tasks). ✕, Esc or a click outside closes it.
+- **Special ship:**
+  - automatic: open orders marked Hard Deadline (not Partially Completed), soonest ship-by first
+  - hand-added: Tasks with List = Special Ship (`#11320` in the text links the order)
+- **Finishing & waiting:**
+  - automatic, one line per reason:
+    - Finishing prints not finished
+    - Transfers / trims not in
+    - Garments late (ordered, not in, past the expected arrival)
+    - Mis-ship
+    - Backorder (open)
+    - Delayed statuses
+    - Not marked printed (a passed print date)
+  - plus hand-added (List = Finishing)
+- **Notes:** the to-do list (List = Notes or empty): add with a due day (it resets after each task), grouped Overdue / Today / This week / Later / No date.
+
+**Ticks (option A)**
+- A hand-added item is ticked with Done + Done At.
+- Ticking an automatic item saves a done Task with its List, Order and the item's exact words. The same words on the same order stay ticked on any laptop. A new or changed reason shows up again unticked.
+- Unticking sets Done off.
+- Done items fold under "n done items" (the last 60 days).
+- Nothing on the order changes.
+
+**Orders tab:** unchanged from v4.
+
+**Loading:** Job Notes, orders, line items, imprints, open backorders, then the issues, one after another.
+
+**Tested** with mocked Airtable on a 1440-wide screen, 14 orders:
+- all four boxes filled as expected (2 jobs today, 1 tomorrow; 2 hard deadlines; 5 waiting reasons; overdue and today notes)
+- ticking a hard deadline: 1 POST, done, List Special Ship, the order linked
+- adding "#11320 ship to the store…": linked to the order
+- adding a note due Today
+- stepping through the week
+- opening and closing an order from the schedule
+- 3 writes, all to Job Notes; no page errors

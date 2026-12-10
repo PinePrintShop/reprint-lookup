@@ -5,7 +5,7 @@
      - Special ship: open Hard Deadline orders (ship-by date) automatically, plus anything added by hand.
      - Finishing & waiting: finishing not done, transfers / trims not in, garments past their expected date, mis-ships,
        backorders, Delayed statuses, prints not marked printed (automatic), plus anything added by hand.
-     - Nicole's notes: the to-do list (grouped Overdue / Today / This week / Later / No date).
+     - Notes (Stephen: "Notes is perfect"): the to-do list (grouped Overdue / Today / This week / Later / No date).
      - Ticks are saved in Job Notes (Stephen: option A): a hand-added item is a Task with its List; ticking an automatic item
        saves a done Task (its List, Order and the item's words) so it stays ticked on any laptop. New field: List.
      - The Orders tab is unchanged (v4). -->
@@ -768,7 +768,7 @@ function renderNotes(){
   Object.keys(g).forEach(function(k){ g[k].sort(function(a,b){ return String(a.fields[JN.fu]||'').localeCompare(String(b.fields[JN.fu]||'')); }); });
   var row=function(n){ var f=n.fields, oid=ids(f[JN.order])[0], dl=dueLabel(f[JN.fu]); return itemHtml({c:oid&&P.byId[oid],num:txt(f[JN.num]),text:txt(f[JN.note]),done:isDone(n),attr:'data-tk="'+n.id+'"',meta:dl&&!isDone(n)?dl.t+(dl.over?' ⚠':''):''}); };
   var sec=function(cls,name,a){ return a.length?'<div class="grp '+cls+'">'+name+' · '+a.length+'</div>'+a.map(row).join(''):''; };
-  var h='<div class="bx-h"><h2>Nicole\'s notes</h2><span class="p-count">'+open.length+'</span></div>'+
+  var h='<div class="bx-h"><h2>Notes</h2><span class="p-count">'+open.length+'</span></div>'+
     '<div class="mini-add"><input id="addText" class="p-input" placeholder="Add a task… (#11307 links an order)" autocomplete="off" aria-label="New task"><button class="p-btn p-btn-main" type="button" id="addBtn">Add</button></div>'+
     dueChips(P.add.due,'addDue')+
     '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 20px">'+'<div>'+sec('over','Overdue',g.over)+sec('','Today',g.today)+'</div><div>'+sec('','This week',g.week)+sec('','Later',g.later)+sec('','No date',g.none)+'</div></div>'+
