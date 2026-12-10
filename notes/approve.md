@@ -268,3 +268,15 @@ Stephen: "best ways to get them the quickbook payments link in the Thank You for
   - When Approve goes live, the PandaDoc Zap stays for PandaDoc orders only.
 - **Wording to keep brainstorming:** "Click here to pay" (now) · "Pay your invoice" · "Pay now · $X" · "One last step: pay & we start printing".
 - Tested on an iPhone 13 screen (full / Net 30 / paid, plus the preview pop-up). No page errors.
+
+## 2026-12-10 · the invoice Zap (review only, nothing built)
+Stephen shared the Zap that makes the QuickBooks invoice after a PandaDoc signing. Outline from the screenshot:
+1. **Trigger:** PandaDoc "Order Documents are Completed".
+2. **Lookups:** Formatter (first 4 characters) → Pipedrive Find Deal → Filter → Pipedrive Find Organizations → Formatter (order # from Pipedrive) → Formatter (PandaDoc shared URL, second shared URL).
+3. **Paths:**
+   - **Exempt or Anywhere but Denver**, split again:
+     - **Shipping:** Airtable Find Order → QBO Find Customer → **QBO Create Invoice** → Airtable status "Sent - …" → Pipedrive deal stage and value → **QBO Journal Entry**
+     - **Pick-Up / Delivery / Fulfillment:** the same, without the journal entry
+   - **Non-Exempt Shipping to Denver:** Airtable Find Order → QBO Find Customer → **QBO Create Invoice** → Airtable status → Pipedrive → Filter (non-pickup and sales…) → **QBO Journal Entry**
+- **For an instant pay link, the plan is option B:** the worker creates only the QuickBooks invoice at signing, matching the three paths, then starts a trimmed copy of this Zap with a webhook for the Airtable status, Pipedrive and journal entry. Option A, the worker doing everything, is the alternative.
+- **Still needed:** expanded screenshots of the path conditions (steps 10, 12, 19, 25, 31), the Create Invoice steps (15, 22, 28) and the Journal Entry steps (18, 32).
