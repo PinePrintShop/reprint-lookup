@@ -331,3 +331,18 @@ Stephen sent the Zap's step 15 (Create Invoice) and asked for a read-through of 
   - Step 28 sends tax code 8/25, but the invoices come back with 136 at 3.95%. So QuickBooks picks the rate itself. A worker copy would get the same numbers as the Zap; the quote-vs-invoice gap (question 1) is a QuickBooks/Airtable setup question, not a Zap bug.
   - Step 28 maps no email. QuickBooks presumably uses the email on the customer record.
 - **Still useful:** the path conditions (steps 10/12/19/25/31) and the journal entry steps (18/32). The journal entries' output is already clear from QuickBooks, so these are low priority.
+
+## 2026-12-10 · v21 · "Is this address right?" at Finish
+Stephen: "adding one more is this address correct pop up to confirm and they can either update it approve it or make a note that shipping will be TBA" → "publish away so we can play around with it in preview".
+- **Pop-up at Finish** on orders that ship. It shows the address on file with three choices:
+  - **Yes, ship here** (yellow): finishes signing.
+  - **Change the address:** a form with the current address filled in (street, city, state and ZIP required), then **Ship here & finish**.
+  - **Not sure yet:** "Your sales rep will get the address from you before your order ships. It won't hold up printing." Optional note, then **Finish · address to come**.
+- **Pick-up orders** skip it. **No address on file:** it opens straight to "Where should we ship it?", with "Not sure yet" still offered.
+- **Thank-you screen:** the address (or "to come" + their note) shows under the pay card, so paying stays first. It's also in the record.
+- **Preview variants:** `?ship=pickup`, `?ship=none`.
+- **Live version (not built):**
+  - A new address goes to the Pipedrive deal (the invoice Zap reads the address there) and to the Airtable order, plus a note to the rep. Writing the Airtable address fires the Address Bot, so plan around it.
+  - "Not sure yet" ticks the existing **Address TBD On Ship Date** shipping option and saves the note. That option already drives the "address TBD" email at Completed.
+  - Needs Stephen's OK on those writes.
+- **Tested** on an iPhone 13 screen: all 8 cases (ask, required-field check, not sure, confirmed, changed, to come, pick-up, no address). No page errors.
