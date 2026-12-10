@@ -41,7 +41,7 @@
 | Production Overview (production manager, desktop; open orders in lists + notes & reminders on jobs) | `pm-overview.html` | v8 (mock-ups in the order pop-up) · v7 (click any item for an order pop-up with Order info) · v6 (the board fits one screen; boxes scroll inside) · v5 (the board: Master schedule · Special ship · Finishing & waiting · Notes) · v4 (a passed print date reads "not marked printed") · v3 (To do closes the open order) · v2 (to-do list first; tasks vs updates; one-line order list) · v1 (Reminders, Garments, Reprints, Issues, Late & at risk, Today / tomorrow; notes saved to Job Notes) |
 | Sep Maker (desktop, art dept) | `sep-maker.html` | v61 |
 | Laser Prep (desktop, art dept: sep PSD ready for the Saati 8012 / Xitron) | `laser-prep.html` | v1 |
-| Mockup Maker (desktop, art dept) | `mockup.html` | v298 (.psd ink layers like "4685 EZP" / "4685 Base" give the colours) · v297 (a layered .psd with a spot channel opens on its layers first) · v296 (visual center by shape, Center on…) |
+| Mockup Maker (desktop, art dept) | `mockup.html` | v301 (smaller flat sleeves, bigger front + back on proof page 1) · v300 (tag art box keeps its corner) · v299 (busy tag proofs clear the blue note) · v298 (.psd ink layers like "4685 EZP" / "4685 Base" give the colours) · v297 (a layered .psd with a spot channel opens on its layers first) · v296 (visual center by shape, Center on…) |
 | Sticker Proof (now in Mockup Maker) | `sticker-proof.html` → `mockup.html` | – |
 | Topo Packing (desktop office: carton labels + packing list) | `topo-pack.html` | v12 (reads POs with an Expected Receipt Date column) |
 | Approve (customer page: order approval + signing, prototype) | `approve.html` | v19 (signed copy: initials only in the boxes) |
