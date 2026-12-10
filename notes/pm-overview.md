@@ -169,3 +169,9 @@ Stephen: "also can these have a pop up for more order info in them".
   - every print with its location, type and qty, and its status: Scheduled <day time> · <press> / On press now / Printed <day> / Caught <day> / Finishing · not done / Not scheduled yet / red "Was scheduled … · not marked printed"
 - The Orders tab's panel shows it too.
 - Tested (mocked Airtable, 1440×1000): clicking a Finishing & waiting item opened #11168 with its Order info. No page errors.
+
+## 2026-12-10 · v8: mock-ups in the order pop-up
+Stephen: "maybe even the mockup etc. just to also have a visual queue as well".
+- A row of thumbnails sits at the top of the order panel, one per line. It uses Airtable's thumbnails of the line's own **Proof Images** first, else its **Signed Proof** page. Proof first, so a signed page saved on the wrong line (as on 11246) can't stand in for the line's own proof.
+- Each thumbnail is captioned with the line's print IDs and garment, and a tap opens the file. The row scrolls sideways when an order has many lines.
+- Tested (mocked Airtable): the pop-up showed the line's proof thumbnail above the status. No page errors.
