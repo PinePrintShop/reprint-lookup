@@ -319,4 +319,15 @@ Stephen sent the Zap's step 15 (Create Invoice) and asked for a read-through of 
 2. **The $0.31 delivery fee journal entry also posts on orders that weren't charged it.** Examples: untaxed and out-of-state orders (11272 to GA, 11298 to KY). Pine pays that $0.31 itself. It may be intended.
 
 **What this means for instant pay:** almost everything the invoice needs is already a field on the Airtable order. The worker would only add the Pipedrive address and org name, the QuickBooks customer lookup, and the path's tax code (27 / 130 / 136). The Net 30 card can read Orders › Payment Terms, the same field the Zap uses.
-- **Still useful:** screenshots of steps 22 and 28 (the other two Create Invoice steps) and 18 / 32 (journal entries), to confirm the taxable paths match what the invoices show.
+- **Steps 22 and 28 (Stephen's screenshots, same day)** confirm the three invoice shapes:
+
+| Step | Path | Tax | Addresses | Seen on |
+|---|---|---|---|---|
+| 15 | untaxed shipped (exempt or out of state) | `NON` typed in | ship-to from Pipedrive | 11272, 11298 (tax code 27) |
+| 22 | Pick-Up / Delivery / Fulfillment | `[QBO] TAX or NON Generator` | bill-to from Pipedrive, ship-to typed in as Pine's shop | 11263, 11296 (code 130) |
+| 28 | taxable shipped (called "Shipping to Denver", but 11255 went to Boulder) | `[QBO] TAX or NON Generator`, plus Tax Code = `[QBO] Tax Code Generator` (25 Fort Collins, else 8) | none mapped, and no email field either | 11255, 11267 (code 136, no ship-to on the invoice) |
+
+  - All three: Terms, Invoice #, Cleanprinting line, Amount, Class, Discount and the delivery fee come from the same Airtable fields. The shipping line is always `NON`, and all use TaxExcluded with card and bank transfer on.
+  - Step 28 sends tax code 8/25, but the invoices come back with 136 at 3.95%. So QuickBooks picks the rate itself. A worker copy would get the same numbers as the Zap; the quote-vs-invoice gap (question 1) is a QuickBooks/Airtable setup question, not a Zap bug.
+  - Step 28 maps no email. QuickBooks presumably uses the email on the customer record.
+- **Still useful:** the path conditions (steps 10/12/19/25/31) and the journal entry steps (18/32). The journal entries' output is already clear from QuickBooks, so these are low priority.
