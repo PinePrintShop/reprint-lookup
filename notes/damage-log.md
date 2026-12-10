@@ -237,3 +237,21 @@ Checked 2026-11-16 (automations): "New Order Issue Notification" emails on every
 - **v26:** after the cleanup, "Not sent to bookkeeper" jumped to 88 with old orders (9492, 9446, 9028 …, Jan–Feb) showing **Finish sending**. These refunds went out the old way (before the one-request-per-order email in v17): their issues are In Refund Request, but the order never got a Refund Request Count, so `reqJobFor` read them as a request that didn't finish. Tapping Finish sending would have emailed finance about refunds paid months ago. Now only issues logged on or after **Nov 12, 2026** (`ORPHAN_SINCE`, when bookkeeping stopped getting the old emails) can count as unfinished; older ones count as sent.
 - Tested with Playwright and mocked Airtable (an old sent-the-old-way refund, a new one in the same state, and an unsent approved refund): v25 listed 3, v26 lists 2 (the old one is gone, the new one still shows), 0 writes, no page errors.
 - Still open: the 15 refunds logged before Nov 12 that were never sent (list in chat, $756.28) are waiting on bookkeeping to say which were paid.
+
+## 2026-12-10 · v27 · Edit amount + Close · handled outside
+Stephen: "would it be possible to edit the refund amount in the Damage log for instances that are more custom" → "Let's build". Then: "also maybe a way to close out a damage like Topo that catalouge the damages but it should have been assigned no action since it is handled outside of the damage log" → "Let's publish!"
+- **Airtable (Stephen OK'd):** Order Issues got **Refund Amount (override $)** (currency) and **Refund Override Note** (long text). The **Refund Amount** formula uses the dollar override first, then Refund Pieces (override), then the normal rules. Checked: 256 refunds before and after, spot values unchanged. Only the approval automation watches Order Issues edits (the Approved field), so the new fields trigger nothing.
+- **Edit amount** (refund issues not yet In Refund Request):
+  - Shows the formula amount, quick 50% / 25% buttons, a dollar box and a required "why".
+  - Save writes both fields in one PATCH. The note reads "<why> (formula $X → $Y, <date>)". "Back to formula amount" clears both.
+  - The issue shows "Custom amount · <note>". The refund request details and the QuickBooks copy say "custom" instead of short × price.
+  - Locked once the refund is In Refund Request, re-checked in Airtable right before saving.
+- **Close · handled outside** (open issues, and approved refunds not yet sent):
+  - One confirm, then Change Resolution = NO ACTION (re-read to confirm) and Approved if not approved yet.
+  - The automation's NO ACTION branch only sets Status = Resolved: no Slack, no email, no refund.
+  - The damage still counts in Trends. Topo's last 90 days (12 issues) were already Resolved, so nothing needed cleaning up.
+- **Tested** (Playwright, mocked Airtable, 1440):
+  - Edit: save = 1 PATCH, clear = 1 PATCH, empty save blocked with a message, the box reopens with the why.
+  - Close: an open issue = 2 PATCHes; an approved refund = 1 PATCH.
+  - Practice = 0 writes. No buttons on refunds already sent. No page errors.
+  - Fixed during testing: a quick-pick now clears an old error message.
