@@ -280,3 +280,43 @@ Stephen shared the Zap that makes the QuickBooks invoice after a PandaDoc signin
    - **Non-Exempt Shipping to Denver:** Airtable Find Order → QBO Find Customer → **QBO Create Invoice** → Airtable status → Pipedrive → Filter (non-pickup and sales…) → **QBO Journal Entry**
 - **For an instant pay link, the plan is option B:** the worker creates only the QuickBooks invoice at signing, matching the three paths, then starts a trimmed copy of this Zap with a webhook for the Airtable status, Pipedrive and journal entry. Option A, the worker doing everything, is the alternative.
 - **Still needed:** expanded screenshots of the path conditions (steps 10, 12, 19, 25, 31), the Create Invoice steps (15, 22, 28) and the Journal Entry steps (18, 32).
+
+## 2026-12-10 · invoice read-through (read-only, nothing changed)
+Stephen sent the Zap's step 15 (Create Invoice) and asked for a read-through of the real invoices. I read 6 QuickBooks invoices (11255, 11263, 11267, 11272, 11296, 11298), the recent journal entries, and the Airtable formulas the Zap uses. Nothing was written anywhere.
+
+**Step 15 field by field** (the "Exempt or Anywhere but Denver" path):
+
+| Invoice field | Comes from |
+|---|---|
+| Customer | QBO Find Customer (step 14) |
+| Email | PandaDoc recipient email |
+| Shipping address, Ship Via | Pipedrive deal (shipping street/city/state/ZIP, Delivery Method) |
+| Terms | Orders › `[QBO] Terms Code Generator`: **3 = Net 30** when Payment Terms is "Net 30", else **1 = Due on receipt** |
+| Invoice number | Orders › `Invoice / Order Number` |
+| Item / line | "Cleanprinting", qty 1, "Order <#> - <Pipedrive org name>" |
+| Amount | Orders › `[CC] Line Total Rollup` |
+| Tax | typed in as `NON` on this path (the line and the shipping) |
+| Class | Orders › `[QBO] Class Code Generator`: Fort Collins unless the tax status is Service Sales, Licensed Dealers or Gov't/Religious/Charitable |
+| Discount | Orders › `Discount Amount` (Discounts % × line price rollup) |
+| Shipping | Orders › `Retail Delivery Fee`: **$0.31** when not Pick-Up and there's sales tax (was $0.28 before 2026-07-01), else $0 |
+| Bank transfer / card | on · tax "TaxExcluded" |
+
+**What the real invoices show:**
+- **Tax codes by path:** untaxed orders get line `NON` with QuickBooks tax code 27 (0%). Taxable pick-ups get line `TAX` with code 130, and taxable shipped orders get code 136. Both codes charge **2.9% + 1.05% = 3.95%**.
+- **Terms:** all six are "Due on receipt", emailed straight away, with card, bank transfer and Affirm on. Payment came 4–30 minutes later; one order paid in 7 parts.
+- **Pay link:** `InvoiceLink` is there the moment the invoice is created, so the worker can hand it straight to the thank-you page.
+- **Journal entry:** `CRDF-<order#>`, "Colorado Retail Delivery Fee - Order <#>". It moves $0.31 from Pine Brand Income to "Retail Delivery Fee Payable", one per shipped order.
+
+**Questions for Garrett / the bookkeeper (not fixing anything):**
+1. **The invoice tax doesn't match the quote's tax.** Airtable (and so the Approve page) uses the Sales Tax Status or TaxJar rate on the subtotal after discounts. QuickBooks charges 3.95% on the amount *before* discounts (`ApplyTaxAfterDiscount: false`).
+   | Order | Airtable tax | Invoice tax |
+   |---|---|---|
+   | 11263 (pick-up) | $98.89 (3.7%) | $105.57 |
+   | 11255 (shipped in CO) | $45.85 (5.335%) | $33.95 |
+   | 11267 (shipped in CO, 5% discount) | $150.69 (4.5% after discount) | $139.24 (on the full amount) |
+
+   So the total a customer signs for can differ from the invoice total by a few dollars.
+2. **The $0.31 delivery fee journal entry also posts on orders that weren't charged it.** Examples: untaxed and out-of-state orders (11272 to GA, 11298 to KY). Pine pays that $0.31 itself. It may be intended.
+
+**What this means for instant pay:** almost everything the invoice needs is already a field on the Airtable order. The worker would only add the Pipedrive address and org name, the QuickBooks customer lookup, and the path's tax code (27 / 130 / 136). The Net 30 card can read Orders › Payment Terms, the same field the Zap uses.
+- **Still useful:** screenshots of steps 22 and 28 (the other two Create Invoice steps) and 18 / 32 (journal entries), to confirm the taxable paths match what the invoices show.
