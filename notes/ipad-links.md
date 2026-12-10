@@ -44,7 +44,7 @@
 | Mockup Maker (desktop, art dept) | `mockup.html` | v301 (smaller flat sleeves, bigger front + back on proof page 1) · v300 (tag art box keeps its corner) · v299 (busy tag proofs clear the blue note) · v298 (.psd ink layers like "4685 EZP" / "4685 Base" give the colours) · v297 (a layered .psd with a spot channel opens on its layers first) · v296 (visual center by shape, Center on…) |
 | Sticker Proof (now in Mockup Maker) | `sticker-proof.html` → `mockup.html` | – |
 | Topo Packing (desktop office: carton labels + packing list) | `topo-pack.html` | v12 (reads POs with an Expected Receipt Date column) |
-| Approve (customer page: order approval + signing, prototype) | `approve.html` | v19 (signed copy: initials only in the boxes) |
+| Approve (customer page: order approval + signing, prototype) | `approve.html` | v20 ("Click here to pay" on the thank-you, preview) · v19 (signed copy: initials only in the boxes) |
 | Reviews (office: performance reviews + quarterly check-ins; people open it from their personal link `reviews.html#k=…`, phones too) | `reviews.html` | v1 |
 | Worker copy (phone: paste the newest worker into Cloudflare) | `worker-copy.html` | – |
 

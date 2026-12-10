@@ -248,3 +248,23 @@ Stephen: "When they click through the approval can we add code to add the initia
 Stephen: "working great! Can we remove the date and time in the initials boxes". On the signed copy, each APPROVED box (and
 the corner stamp) now holds only the initials, sized to fill it. Every initial's time stays on the record page.
 - Tested: proof pages 2–5 of the signed copy have no time text; the record page still lists all 11 times. No errors.
+
+## 2026-12-10 · v20 · "Click here to pay" on the thank-you screen
+Stephen: "best ways to get them the quickbook payments link in the Thank You for signing page with something like 'click here to pay!'" → "it should be instant" → "90% of all customers are pay in full....only a few bigger clients are net 30 and the Quickbooks for that customer should say that on the account" → "Let's practice away ... 'click here to pay' is a little softer ... keep brainstorming verbiage".
+- **Checked in QuickBooks** (through Zapier, read-only):
+  - the invoice number is the order number (e.g. 11131)
+  - each invoice has its own customer pay link (`InvoiceLink`), with card, bank transfer and Affirm allowed
+  - the balance comes with it
+  - the 4 invoices on Dec 8 were created by an automation (Stephen: a Zap after signing), emailed at once, and paid within 4–30 minutes
+- **Pay card** under "Signed — thank you!" (not after "changes sent"). It shows the amount due · invoice #, a big yellow **Click here to pay**, "Pay now and we'll get your order on the schedule right away.", and "🔒 Secure payment through QuickBooks · card or bank transfer".
+  - **Net 30** (QuickBooks terms on the customer): "You're on Net 30 terms, so it's due <date>. It's in your email too.", with a quieter **Pay early** button.
+  - **Already paid:** "Paid — thank you!", no button.
+  - The intro line drops "and your invoice comes next".
+- **This preview:** a pretend QuickBooks. The button explains what would open. Preview the other versions with `&pay=net30` or `&pay=paid`.
+- **The live version (to build):** the worker creates the QuickBooks invoice the moment the customer signs, the way the Zap does now. It returns the pay link, balance and terms, so the button shows instantly.
+  - If invoice #<order> already exists, it's reused (no duplicates).
+  - If QuickBooks fails, the page says the invoice is on its way by email, and finance gets a note.
+  - **Needs:** screenshots of the Zap's trigger and its QuickBooks Create Invoice step (taxes, shipping, class), then one real test invoice, voided after.
+  - When Approve goes live, the PandaDoc Zap stays for PandaDoc orders only.
+- **Wording to keep brainstorming:** "Click here to pay" (now) · "Pay your invoice" · "Pay now · $X" · "One last step: pay & we start printing".
+- Tested on an iPhone 13 screen (full / Net 30 / paid, plus the preview pop-up). No page errors.
