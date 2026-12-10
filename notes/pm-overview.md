@@ -152,3 +152,10 @@ Nicole sketched one screen: Master Sched (tall, left), Special Ship and Finishin
 - stepping through the week
 - opening and closing an order from the schedule
 - 3 writes, all to Job Notes; no page errors
+
+## 2026-12-10 · v6: one screen, boxes scroll inside
+Stephen: "the scroll is pretty long....can we make sure this is just on the one screen and maybe the individual boxes can scroll inside them?"
+- The board is now the window's height, below the bar and tabs (at least 520px tall).
+- Each box keeps its title, add box and due chips at the top and scrolls its own list. Scroll positions are kept when something is ticked or added.
+- Under 1100px wide the boxes still stack, each at most 70% of the screen tall.
+- Tested on a 1440×1000 screen (mocked Airtable) with 17 notes: the page is exactly the window's height and the Notes box scrolls. No page errors.
