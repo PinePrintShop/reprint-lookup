@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<!-- Production Overview v5 (2026-12-10): Nicole's board, from her sketch. One laptop screen:
+     - Master schedule (tall, left): today and tomorrow by press (time, order, print, qty, Printed ✓ / On press / Not marked
+       printed); "This week ›" steps through the week a day at a time. A job opens its order in a side panel.
+     - Special ship: open Hard Deadline orders (ship-by date) automatically, plus anything added by hand.
+     - Finishing & waiting: finishing not done, transfers / trims not in, garments past their expected date, mis-ships,
+       backorders, Delayed statuses, prints not marked printed (automatic), plus anything added by hand.
+     - Notes (Stephen: "Notes is perfect"): the to-do list (grouped Overdue / Today / This week / Later / No date).
+     - Ticks are saved in Job Notes (Stephen: option A): a hand-added item is a Task with its List; ticking an automatic item
+       saves a done Task (its List, Order and the item's words) so it stays ticked on any laptop. New field: List.
+     - The Orders tab is unchanged (v4). -->
+<!-- Production Overview v4 (2026-12-09): a print date that has passed reads "Scheduled · Thu Dec 3 · not marked printed" and
+     adds "schedule passed" to Check with production (Stephen, 11168). Nothing else changed. -->
+<!-- Production Overview v3 (2026-12-09): going back to To do closes the open order. Stephen: "when i select an order and go
+     back to tasks the order just stays around vs just focusing on tasks". Switching tabs (or tapping To do again) clears the
+     right side back to At a glance. Clicking a task that has an order still opens it. Nothing else changed. -->
+<!-- Production Overview v2 (2026-12-09): a to-do list first, tasks vs updates, simpler order lists.
+     Stephen: "a way to also just add tasks etc to a list as well as notes and updates for orders" → tasks are set by the
+     production manager; all managers can open it to see what needs doing today / this week; no repeating tasks; the to-do
+     list is the first screen.
+     - To do: one box to add a task (type #11307 in it to link that order), a due day (Today · Tomorrow · Friday · Next Mon ·
+       a date; it resets to No date after each task). Sorted Overdue → Today → This week → Later → No date; tick to finish (Done + Done At kept; finished fold away).
+     - Orders: every open order, one line each (where it is, due date, red "Check with production"), filters All · Check ·
+       Garments · Reprints, search. Click = the order on the right: where it is, what it's waiting on, reprint steps, and its
+       timeline of Updates (something that happened; nothing to tick) and Tasks.
+     - Airtable › Job Notes: new field Kind (Task / Update); a note from v1 (no Kind) is a Task.
+     - Fixes from v1: order issues show print IDs, not record IDs; NO ACTION issues aren't problems; a 429 waits ~30 s.
+     - Writes only to Job Notes; everything else is read. ?practice=1 fakes every write. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Production Overview — Pine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800;900&display=swap">
+<link rel="stylesheet" href="pine-style-v2.css">
+<link rel="stylesheet" href="pine-office-v1.css">
+<script src="pine-update.js" data-link="pm-overview.html"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{min-height:100%;background:var(--p-cream-lt)}
+body{overflow-x:hidden}
+a{color:inherit}
+.hint{color:var(--p-ink-3);font-size:var(--p-fs-s)}
+.empty{font-size:var(--p-fs-m);color:var(--p-ink-2);padding:12px 4px}
+.msg{background:var(--p-white);border:1px solid var(--p-line);border-radius:var(--p-r-lg);padding:20px;display:flex;flex-direction:column;gap:6px;font-size:var(--p-fs-s);color:var(--p-ink-2);margin:16px var(--p-page-x)}
+.msg b{font-size:var(--p-fs-m);color:var(--p-black)}
+.msg.is-alert{border-color:var(--p-alert);color:#7A1414}
+.panes{display:grid;grid-template-columns:minmax(400px,560px) minmax(0,1fr);gap:16px;padding:16px var(--p-page-x) 40px;align-items:start}
+.left{display:flex;flex-direction:column;gap:12px;min-width:0}
+.right{min-width:0;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;padding-bottom:8px}
+@media (max-width:1000px){ .panes{grid-template-columns:minmax(0,1fr)} .right{position:static;max-height:none;overflow:visible} }
+.views{display:flex;gap:6px}
+.views .p-tab{min-height:44px}
+.card{background:var(--p-white);border:1px solid var(--p-line);border-radius:var(--p-r-lg);padding:14px 16px}
+.card h3{font:800 var(--p-fs-s)/1.2 var(--p-sans);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+/* add a task */
+.add{display:flex;flex-direction:column;gap:8px}
+.add-line{display:flex;gap:8px}
+.add-line .p-input{flex:1;min-width:0}
+.chips{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.chips button{min-height:36px;padding:0 12px;border-radius:var(--p-pill);border:1px solid var(--p-line-strong);background:var(--p-white);font:700 var(--p-fs-s)/1 var(--p-sans);cursor:pointer;color:var(--p-black)}
+.chips button.is-on{background:var(--p-black);border-color:var(--p-black);color:var(--p-yellow)}
+.chips input[type=date]{min-height:36px;width:auto}
+.chips .p-label{margin-right:4px;min-width:64px}
+/* to-do list */
+.grp{font:800 var(--p-fs-xs)/1 var(--p-sans);text-transform:uppercase;letter-spacing:.05em;color:var(--p-ink-2);margin:14px 2px 6px}
+.grp.over{color:var(--p-alert)}
+.todo{display:flex;flex-direction:column;background:var(--p-white);border:1px solid var(--p-line);border-radius:var(--p-r-lg);overflow:hidden}
+.t{display:flex;align-items:flex-start;gap:10px;padding:10px 12px}
+.t+.t{border-top:1px solid var(--p-line)}
+.t.is-on{background:var(--p-yellow-lt)}
+.tick{flex:none;width:32px;height:32px;border-radius:8px;border:2px solid var(--p-black);background:var(--p-white);cursor:pointer;font:800 18px/1 var(--p-sans);display:flex;align-items:center;justify-content:center;color:var(--p-black)}
+.t.is-done .tick{background:var(--p-black);color:var(--p-yellow)}
+.t-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left;background:none;border:0;font:inherit;color:inherit;padding:0;cursor:default}
+.t-main.has-o{cursor:pointer}
+.t-txt{font-size:var(--p-fs-m);white-space:pre-wrap;overflow-wrap:anywhere}
+.t.is-done .t-txt{text-decoration:line-through;color:var(--p-ink-3)}
+.t-meta{font-size:var(--p-fs-xs);color:var(--p-ink-2);display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.t-meta .p-id{font-size:var(--p-fs-xs);padding:2px 6px}
+.t-due{font-weight:800;color:var(--p-black)}
+.t-due.over{color:var(--p-alert)}
+.more{font-size:var(--p-fs-s);color:var(--p-ink-2);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:36px;align-self:flex-start;margin:6px 2px}
+/* orders: one line each (as My Orders v3) */
+.ofil{display:flex;gap:6px;flex-wrap:wrap}
+.ofil .p-tab{min-height:40px;padding:0 12px;font-size:var(--p-fs-s)}
+.ol{display:flex;flex-direction:column;background:var(--p-white);border:1px solid var(--p-line);border-radius:var(--p-r-lg);overflow:hidden}
+.o{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 12px;text-align:left;background:none;border:0;font:inherit;color:var(--p-black);cursor:pointer;width:100%}
+.o+.o{border-top:1px solid var(--p-line)}
+.o:hover{background:var(--p-cream-lt)}
+.o.is-on{background:var(--p-yellow-lt)}
+.o-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.o-cust{font:800 var(--p-fs-s)/1.25 var(--p-sans);text-transform:uppercase;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--p-ink-2)}
+.o-where{font:800 var(--p-fs-m)/1.25 var(--p-sans)}
+.o-where small{font-weight:400;color:var(--p-ink-2);font-size:var(--p-fs-s)}
+.o-chk{font:800 var(--p-fs-xs)/1.2 var(--p-sans);color:var(--p-alert);text-transform:uppercase;letter-spacing:.03em}
+.o-due{text-align:right;font-size:var(--p-fs-s);color:var(--p-ink-2);white-space:nowrap}
+.o-due b{display:block;color:var(--p-black);font-size:var(--p-fs-m)}
+.o-due.late b{color:var(--p-alert)}
+.nb{font:800 var(--p-fs-xs)/1 var(--p-sans);background:var(--p-yellow);border-radius:var(--p-pill);padding:3px 7px;margin-left:6px}
+/* right: the order */
+.oh{display:flex;align-items:flex-start;gap:8px 16px;margin-bottom:12px;flex-wrap:wrap}
+.oh-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.oh-l1{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.oh-cust{font:800 22px/1.2 var(--p-sans);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere;min-width:0}
+.oh-l2{font-size:var(--p-fs-m);color:var(--p-ink-2)}
+.oh-l2 b{color:var(--p-black)}
+.where{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.where-big{font:900 28px/1.1 var(--p-display);text-transform:uppercase}
+.where-sub{font-size:var(--p-fs-m);color:var(--p-ink-2)}
+.chk{margin-top:6px;font:800 var(--p-fs-s)/1.3 var(--p-sans);color:var(--p-alert);text-transform:uppercase;letter-spacing:.03em}
+.wait{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.wait li{font-size:var(--p-fs-s);padding:7px 10px;border-radius:var(--p-r);background:var(--p-yellow-lt);border-left:4px solid var(--p-yellow)}
+.wait li.is-alert{background:var(--p-alert-lt);border-left-color:var(--p-alert);color:#7A1414}
+.rp-steps{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.rp-steps span{font-size:var(--p-fs-xs);padding:3px 8px;border-radius:var(--p-pill);border:1px solid var(--p-line-strong);color:var(--p-ink-3)}
+.rp-steps span.ok{background:var(--p-black);border-color:var(--p-black);color:var(--p-white)}
+.rp-steps span.now{background:var(--p-yellow);border-color:var(--p-black);color:var(--p-black);font-weight:800}
+.tl{display:flex;flex-direction:column;gap:0;margin-top:12px}
+.u{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--p-line)}
+.u-dot{flex:none;width:32px;display:flex;justify-content:center;padding-top:4px}
+.u-dot i{width:10px;height:10px;border-radius:50%;background:var(--p-ink-3);display:block}
+.u-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.u-txt{font-size:var(--p-fs-m);white-space:pre-wrap;overflow-wrap:anywhere}
+.u-meta{font-size:var(--p-fs-xs);color:var(--p-ink-2)}
+.u.is-done .u-txt{text-decoration:line-through;color:var(--p-ink-3)}
+.u .tick{width:28px;height:28px;font-size:15px}
+.u.is-done .tick{background:var(--p-black);color:var(--p-yellow)}
+textarea.p-textarea{min-height:64px;resize:vertical}
+
+/* ===== v5: Nicole's board ===== */
+.board{display:grid;grid-template-columns:minmax(380px,1.15fr) minmax(300px,1fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px;padding:14px var(--p-page-x) 32px;align-items:start}
+.bx{background:var(--p-white);border:1px solid var(--p-line);border-radius:var(--p-r-lg);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.bx-sched{grid-row:1 / span 2}
+.bx-notes{grid-column:2 / span 2}
+.bx-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bx-h h2{font:900 18px/1.1 var(--p-display);text-transform:uppercase;letter-spacing:.01em;flex:1;min-width:0}
+.bx-h .p-btn{min-height:36px;padding:0 12px;font-size:var(--p-fs-s)}
+@media (max-width:1100px){ .board{grid-template-columns:minmax(0,1fr)} .bx-sched{grid-row:auto} .bx-notes{grid-column:auto} }
+.day{margin-top:4px}
+.day-h{font:800 var(--p-fs-s)/1.2 var(--p-sans);text-transform:uppercase;letter-spacing:.04em;padding:6px 0 4px;border-bottom:2px solid var(--p-black);display:flex;gap:8px;align-items:baseline}
+.day-h small{font-weight:400;color:var(--p-ink-2);text-transform:none;letter-spacing:0}
+.press{font:800 var(--p-fs-xs)/1 var(--p-sans);text-transform:uppercase;letter-spacing:.05em;color:var(--p-ink-2);margin:10px 0 2px}
+.job{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--p-line);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.job:hover{background:var(--p-cream-lt)}
+.job-t{font:800 var(--p-fs-s)/1.2 var(--p-sans)}
+.job-m{min-width:0;display:flex;flex-direction:column;gap:1px}
+.job-c{font:800 var(--p-fs-s)/1.2 var(--p-sans);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job-d{font-size:var(--p-fs-xs);color:var(--p-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job-s{font:800 var(--p-fs-xs)/1.2 var(--p-sans);text-align:right;white-space:nowrap}
+.job-s.ok{color:var(--p-ink-3)}
+.job-s.bad{color:var(--p-alert)}
+.job.is-done .job-c,.job.is-done .job-t{color:var(--p-ink-3)}
+.it{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--p-line)}
+.it .tick{width:28px;height:28px;font-size:15px}
+.it.is-done .tick{background:var(--p-black);color:var(--p-yellow)}
+.it-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.it-t{font-size:var(--p-fs-s);overflow-wrap:anywhere}
+.it.is-done .it-t{text-decoration:line-through;color:var(--p-ink-3)}
+.it-x{font-size:var(--p-fs-xs);color:var(--p-ink-2);display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.it-x .p-id{font-size:var(--p-fs-xs);padding:2px 6px;cursor:pointer}
+.it-x .auto{color:var(--p-ink-3)}
+.mini-add{display:flex;gap:6px}
+.mini-add .p-input{flex:1;min-width:0;min-height:40px}
+.mini-add .p-btn{min-height:40px}
+.bx .chips button{min-height:32px;padding:0 10px}
+.drawer-bg{position:fixed;inset:0;background:rgba(20,20,18,.35);z-index:60}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--p-cream-lt);z-index:61;overflow:auto;padding:16px;box-shadow:var(--p-shadow)}
+.drawer .x{position:sticky;top:0;float:right;z-index:2}
+</style>
+</head>
+<body class="p-app p-off">
+<header class="p-bar p-off-bar">
+  <span class="p-mark"><span class="p-logo" aria-hidden="true"></span></span>
+  <span class="p-bar-app">Production Overview</span><span class="p-bar-ver" id="ver">v5</span>
+  <span class="p-tag p-tag-wait" id="practicePill" hidden>Practice</span>
+  <div class="p-bar-sp">
+    <button class="p-barbtn" id="refreshBtn" type="button" title="Load again and check for a new version">&#8635; <span class="p-barbtn-word">Refresh</span></button>
+    <button class="p-barbtn p-barbtn-icon" id="gearBtn" type="button" aria-label="Settings" aria-expanded="false" title="Settings">&#9881;</button>
+  </div>
+  <div class="p-menu" id="gear" role="dialog" aria-label="Settings" hidden>
+    <div class="p-menu-row"><div class="p-menu-label">Airtable token</div>
+      <div class="p-menu-line"><input id="tokIn" class="p-input" type="password" placeholder="pat…" autocomplete="off" aria-label="Airtable token"><button class="p-btn p-btn-dark" id="tokSave" type="button">Save</button></div>
+      <p id="tokHint" class="hint"></p></div>
+  </div>
+</header>
+<div id="app"><div class="msg"><b>Loading…</b></div></div>
+<div class="p-toast" id="toast" role="status" hidden></div>
+<script>
+var BASE='appJkaLk8DykjsgHR';
+var T={ord:'tbl8Tf0AeS9gnHOOS',li:'tblJx5UlwO7oMSk5H',imp:'tbln9oAGvz2PNBZLV',iss:'tblEplYB3mtIBBcpi',bo:'tblYvkScMwZ8HwdDP'};
+/* Orders (field IDs as in Shipping v12, Damage Log v25, Receiving v91, pine-signed.js) */
+var O={num:'fld4S3B5yJANKlE7l',cust:'fldoRraeYHsgfeWhj',status:'fldhS4z28CdGmS1j5',rep:'fldSPnWlnzz48ZZDD',due:'fldphJYdlBNS0dmAK',hard:'fldMFfWyYJ6ZQDte6',
+  ship:'fldrjFuIBn45ewFU5',pcs:'fldWQYE3o2IZjZXSU',paid:'fld5RAeEEGMltdES0',completed:'fldaqChiFnKJ5HN1N',turn:'fldgqHgqks65JXTid',toDue:'fldMHViMzZcmBqOzm',
+  lines:'fldU6fgrz6sU3wyIZ',prints:'fldFbR56c4K4xRow7',issues:'fldBQ2Zm9j1ZCMLrs',bos:'fldHMjz2FH70tUjzK',panda:'fldqIIPwPEJXL7Efu',packet:'fldSwLl9yIMSXcT0Y',
+  signedAt:'fld2h7L1aqDHPfcQM',tracking:'fldLjGNoUKrxuX0O7',carrier:'fldjSezoa5NtveYvm',shipDate:'fldlMlDIr9hLYFfbL',boxes:'fldu7dXQAwg3S974s',
+  notes:'fldh9WFXo6qhAahaQ',orderNotes:'fldzzDJNF6rvTCmRq',handoff:'fldu2NmUdYx6yd9DU',refundReq:'fldga8BAM7XzmgDI9',art:'flddst7TDoJfSqb0s',created:'fldXUjQHSeRaW5per'};
+/* Line Items */
+var L={garment:'fldKhz9uZgXwfeIto',colour:'fldoXTRyLP4SshFZ0',nick:'fldKb7r8o7uvj1iEd',ptype:'fld8LIkrBXv8WoRRb',imps:'fldTFz4ZzfOthqkg6',impIds:'fldmGRcdXyvheWjmv',
+  total:'fldFfuKAcduwWQp8g',ordered:'fldBnjGyTLLjzz97l',orderedAt:'fldhDUejzo0Q4X92k',received:'fldwaSkM0sJJ2oYsQ',receivedAt:'fldmMViJMYizJfOev',
+  po:'fldIUAnkNscvEVDjU',supplier:'fldj5Oq8JVUocLzS2',arrival:'fld9EfCdiP8cgSepO',stock:'fldH2Hdp1kk5LmlY9',
+  misship:'fldDlrzYoe2q31K0U',misshipRes:'fldt0vrDUpL3eKatw',misshipDet:'fldQP8hzBdUXl50Io',
+  rpOrdered:'fldEZmyBBJzI4mrOb',rpReceived:'fldeGE2Lyi4ZOA1zF',rpPo:'fldcaFxMwfli5cR2K',rpOrder:'fldLaOaYriGPxxQMu',rpQty:'fldatIwNPZdUHXWgp',
+  proofs:'flddhvdkKI31tFTdX',signed:'fldYeu8XZgBNSQ3N6',check:'fldzHcS22EcdZ3xwN',proofOk:'fldsVU7LXUN6LszvB',proofAt:'fldvrHQZfKTE4H0BB',
+  issues:'fldHCpuwNVpgkcwHp',bos:'fldY9KHcYHQi88P1j',
+  proofing:'fldWdnT83KLEvBrg4',sales:'fldG3tzTzUC3QQJ1I',lineNotes:'fldF378cgWuOcWNL6',prodNotes:'fld4FjoCQ5bXdwjJj',shipNotes:'fld7rY74m37acM2Ik',
+  finNotes:'fldqsj7nZgHrtRbEn',dmgNotes:'fldluAKxFLXEDVwqP'};
+/* sizes: [label, ordered, extras, received (Actual)] — Receiving v91 / worker /proxy/mockups */
+var SIZES=[['XS','fldVA9ZmYxhDxtnYZ','fldKcVhxgaclD1csp','fldam6SyOjB3VebzQ'],['S','fldCZr5lB6Jx80lfG','fldgf19Xi1VDqro4Q','fldM6F2oo5fV9zPse'],
+  ['M','fldzTs1qKe9IBxxSn','fldWxiQEIFsqwxFW1','fldejqlR3EGch1svc'],['L','fldnRLJxjUDa1mQTj','fldclPpJQpcXuT4Wn','fldn3bdKPd3LkuuP3'],
+  ['XL','fldTRgdexcpBXXQPv','fldWjibddJoIC1JGu','fldVsaOkMG6JglWv3'],['2XL','fldin7j6uGO0uRTec','fldgd2JZCSS3YBYX2','fld1YCamiJYBRjoZL'],
+  ['3XL','fldpltq9fdRkrvIvt','fldbht14x4cRBPRVL','fld1itap3IIl4UbST'],['4XL','fldrsci7JnToa43Zd','fldLyB756Va085UDj','fldkPODsJyE4OZXXZ'],
+  ['5XL','fldchnRSKFukouW6N','fldHZ0WmjhzF34noZ','fldJpbBIdckvwHj7K'],['6XL','fldI8gTtsEJwg33BI',null,null],['OSFA','fld2bgIlmPbANgLVK','fldKS4Jk6aZvxR4Nn','fldcseeXJjlFbIBhA']];
+/* Imprints (Schedule v37, Catching v181, Seps / Screens / Ink) */
+var I={id:'fldDFfwFQ9B20n2kT',nick:'fldyGOHRKNz00MaYQ',type:'fldjNCuaGOkWgzH2K',loc:'fldKQIL0rSJBSeC8S',screens:'fld8rgkIj1RPO97QU',inks:'fldMM5hp8kEpo3KKT',
+  pantone:'fldzEbYXESOVnYrtw',sepd:'fldlMcHtldbifKzDN',sepdAt:'fldCkjATjNnBb7Aam',separator:'fldTPKgZroX532qER',burned:'fldEL51Nwrxuyn9Zo',burnedAt:'fldGE6YUG5NWIqq1g',
+  inksReady:'fld2a1CPcDMSD26PS',inksAt:'fldnNmTNevL1AHrXQ',trims:'fldHqiXg8OqOc1dcV',start:'fldfqtIgcEfIlIeQk',equip:'fldv59OGU7EkBVofo',locked:'fldYD2VrhaLfkXXkw',
+  rpLock:'flduvuUWAzzDYby6y',setup:'fldsYmRn7FwmWCH97',running:'fldmnZof3Dce60JKv',finished:'fldFuDZ68QdUMt3pM',finishedAt:'fldtoIc7CRd5sXeBS',operator:'fldOsVUlfs3U847oO',
+  caught:'fldIo2EmE7b25vtfS',caughtAt:'fldfwVYinDPnvwOJn',lines:'fldsvntAy1QHEoDAg',qty:'fldFipR4ddfqMPeAX',repeat:'flda9L7041ahNZT0b',
+  printNotes:'fldNuEzGIYI8FWqXu',inkNotes:'fldk0Zbjyuh5NEIE8',schedNotes:'fldjlfaH3dOBCtuTM',jobComments:'fldnBE4NLaajisvcb'};
+/* Order Issues (Damage Log v25) */
+var X={id:'fldrDXAUR87KX4vsp',desc:'fldgpnNu2zyw43BFb',status:'fldfLAjmK6XZqki9S',line:'fldZXHOSnXHsMfO7k',res:'fldAT3sfeVSAqTRvk',cat:'fldl1rfconiE3AS4Z',
+  originator:'fldmhkNWneLhdNPLa',pcs:'fldC7uIwyU6QeHbZi',impIds:'fldTIt2Ql4I19VsT0',created:'fldYuJudwBRFz50h0',resDesc:'fldXIX7FW4vGlfUmP',notes:'fldNAA90J3W40EsCQ',
+  approved:'fldpiZYluCb72W1vs',garment:'fldl5nOI7tgZD02Yl'};
+/* Backorders (Catching v181 / Purchasing v124) */
+var B={line:'fldY8R2fhM7vedBTU',vendor:'fldZJ6FyIWHIi3F5n',style:'fldewwkrrVTjHr8eF',colour:'fldrJLSJFesde0bP7',sizes:'fldnPRCNV3gxiGWJ3',qty:'fldOlt5JWDAswq0rZ',
+  status:'fldRkAyDlbvq6zVKi',stock:'fldlPey8fqF3xejlT',eta:'flda5Q2gleN1jYqea',notes:'fld18fwYwUh9Dd5DI',po:'fldqXyLAFn6s4RT12',changed:'fldQaOlNgozDi4hMV'};
+
+var RANK={'Awaiting Proof':0,'Sent - Awaiting Payment':1,'Ready to Order':2,'Ordered - In Production':3,'Pre-press':3,'Delayed - Mis-Shipment - Needs Order':3,
+  'Scheduled, Screened, & Inbound':4,'Received & Staged':4,'On-Press':5,'Delayed - Mis-Print':5,'Delayed - Mis-Print - Needs Order':5,'Caught - Awaiting Ship':6,
+  'Shipped':7,'Completed':7,'Partially Completed':7,'Cancelled / Voided':-1};
+var DONE_ST=['Shipped','Completed','Cancelled / Voided','Partially Completed'];
+var SCREEN_TYPES=['Discharge','No Base W/B','Bleed Blocker + W/B','EZP Base + W/B','Flatstock'];
+var BO_OPEN=['Waiting','Back in stock','ETA reached','Ordered'];
+var PRACTICE=/[?&]practice=1/.test(location.search);
+var S={o:null,lines:[],imps:[],issues:[],bos:[],part:{all:true},seq:0};   /* stages() reads one order at a time from here */
+
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+function token(){return store('pine_at_key')||'';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* Airtable values → plain text / arrays */
+function txt(v){ if(v==null) return ''; if(Array.isArray(v)) return v.map(txt).filter(Boolean).join(', '); if(typeof v==='object') return v.name||v.filename||v.text||''; return String(v).trim(); }
+function arr(v){ return v==null||v===''?[]:Array.isArray(v)?v:[v]; }
+function ids(v){ return arr(v).map(function(x){return typeof x==='string'?x:x&&x.id;}).filter(function(x){return /^rec[A-Za-z0-9]{14}$/.test(x||'');}); }
+function num(v){ if(Array.isArray(v)) return v.reduce(function(a,x){return a+num(x);},0); var n=parseFloat(v); return isNaN(n)?0:n; }
+function yes(v){ return Array.isArray(v)?v.some(yes):v===true||v===1||v==='1'||v==='true'; }
+function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
+
+/* dates. Date fields ("2026-11-25") are calendar days; Scheduled Start Time is shop clock time marked Z (08:30Z = 8:30 am,
+   Schedule / Operator); every other date-time is a real moment, shown in this computer's time. */
+var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pd(v){ v=arr(v)[0]; if(!v) return null; var s=String(v); var m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return new Date(+m[1],m[2]-1,+m[3]); var d=new Date(s); return isNaN(d)?null:d; }
+function shop(v){ v=arr(v)[0]; if(!v) return null; var d=new Date(String(v)); return isNaN(d)?null:new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()); }
+function day0(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
+function today(){ return day0(new Date()); }
+function dd(a,b){ return Math.round((day0(b)-day0(a))/864e5); }
+function fDay(d){ return d?DOW[d.getDay()]+' '+MON[d.getMonth()]+' '+d.getDate():''; }
+function fShort(d){ if(!d) return ''; var s=MON[d.getMonth()]+' '+d.getDate(); return d.getFullYear()!==today().getFullYear()?s+', '+d.getFullYear():s; }
+function fTime(d){ var h=d.getHours(), m=d.getMinutes(); return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'a':'p'); }
+function rel(d){ if(!d) return ''; var n=dd(today(),d); return n===0?'today':n===1?'tomorrow':n===-1?'yesterday':(Math.abs(n)<7?fDay(d):fShort(d)); }
+function relT(d){ return d?rel(d)+' '+fTime(d):''; }
+function workdays(a,b){ var n=0, d=day0(a), e=day0(b); while(d<e){ d.setDate(d.getDate()+1); if(d.getDay()%6) n++; } return n; }
+function latest(list){ var m=null; list.forEach(function(d){ if(d&&(!m||d>m)) m=d; }); return m; }
+
+/* ---------- Airtable (GET only) ---------- */
+function AtErr(msg,status){ this.message=msg; this.status=status; }
+async function at(path,tries){
+  tries=tries||0;
+  var r=await fetch('https://api.airtable.com/v0/'+BASE+'/'+path,{headers:{Authorization:'Bearer '+token()}});
+  if(r.status===429&&tries<2){ await new Promise(function(res){setTimeout(res,tries?31000:2000);}); return at(path,tries+1); }   // Airtable blocks ~30 s after a 429
+  var j=await r.json().catch(function(){return {};});
+  if(!r.ok) throw new AtErr((j.error&&(j.error.message||j.error.type))||('Airtable '+r.status),r.status);
+  return j;
+}
+function fq(fields){ return fields.map(function(f){return '&fields%5B%5D='+f;}).join(''); }
+async function list(tbl,o){
+  var out=[], off='';
+  do{ var j=await at(tbl+'?returnFieldsByFieldId=true&pageSize=100'+(o.formula?'&filterByFormula='+encodeURIComponent(o.formula):'')+(o.max?'&maxRecords='+o.max:'')+
+      (o.sort?'&sort%5B0%5D%5Bfield%5D='+encodeURIComponent(o.sort)+'&sort%5B0%5D%5Bdirection%5D='+(o.dir||'asc'):'')+fq(o.fields)+(off?'&offset='+encodeURIComponent(off):''));
+    out=out.concat(j.records||[]); off=j.offset||''; }while(off&&(!o.max||out.length<o.max));
+  return out;
+}
+async function byIds(tbl,list_,fields){
+  var u=list_.filter(function(x,i){return list_.indexOf(x)===i;}), parts=[];
+  for(var i=0;i<u.length;i+=40) parts.push(list(tbl,{formula:'OR('+u.slice(i,i+40).map(function(id){return "RECORD_ID()='"+id+"'";}).join(',')+')',fields:fields}));
+  var got=[].concat.apply([],await Promise.all(parts)), map={}; got.forEach(function(r){map[r.id]=r;});
+  return u.map(function(id){return map[id];}).filter(Boolean);   // keep the order's own order
+}
+function vals(o){ return Object.keys(o).map(function(k){return o[k];}); }
+var LINE_FIELDS=vals(L).concat([].concat.apply([],SIZES.map(function(s){return s.slice(1).filter(Boolean);})));
+
+function sortImps(list_){ return list_.sort(function(a,b){ return txt(a.fields[I.id]).localeCompare(txt(b.fields[I.id]),undefined,{numeric:true}); }); }
+/* ---------- model ---------- */
+function impKind(f){ var t=txt(f[I.type]); if(SCREEN_TYPES.indexOf(t)>=0) return 'screen'; if(/^Finishing/.test(t)) return 'finish'; if(t==='Embroidery') return 'emb';
+  if(t) return 'trim'; return num(f[I.screens])>0?'screen':'other'; }
+function impLabel(f){ return txt(f[I.id])||'Imprint'; }
+function lineName(l){ var f=l.fields; return txt(f[L.garment])||txt(f[L.nick])||'Line item'; }
+function lineQty(f){ var o=0,e=0,a=0; SIZES.forEach(function(s){ o+=num(f[s[1]]); if(s[2]) e+=num(f[s[2]]); if(s[3]) a+=num(f[s[3]]); }); return {ord:o,ext:e,want:o+e,act:a}; }
+function isGarment(l){ var t=txt(l.fields[L.ptype]); return !/^(Artwork|Pre-Order Setup Fees|Misc\.)$/.test(t)&&(lineQty(l.fields).ord>0||num(l.fields[L.total])>0); }
+function boOpen(b){ return BO_OPEN.indexOf(txt(b.fields[B.status]))>=0; }
+function boText(b){ var f=b.fields; return [txt(f[B.style]),txt(f[B.colour])].filter(Boolean).join(' ')+(txt(f[B.sizes])?' · '+txt(f[B.sizes]):'')+(num(f[B.qty])?' ×'+num(f[B.qty]):''); }
+function issueOpen(x){ var s=txt(x.fields[X.status]); return (s==='Awaiting Review'||s==='In progress')&&txt(x.fields[X.res])!=='NO ACTION'; }   // v2: NO ACTION = covered by extras, nothing to do
+/* v2: an issue's prints by name (Imprint IDs is a lookup of a link: the API sends record IDs), else its line */
+function issueLabel(x){ var f=x.fields, n=ids(f[X.impIds]).map(function(id){ var im=S.imps.find(function(i){return i.id===id;}); return im?impLabel(im.fields):''; }).filter(Boolean);
+  if(n.length) return n.join(', '); var l=S.lines.find(function(l){ return ids(f[X.line]).indexOf(l.id)>=0; }); return l?(txt(l.fields[L.impIds])||lineName(l)):''; }
+function pickup(){ return /pick-?up/i.test(txt(S.o.fields[O.ship])); }
+function linesOfImp(im){ var li=ids(im.fields[I.lines]); return S.lines.filter(function(l){ return li.indexOf(l.id)>=0||ids(l.fields[L.imps]).indexOf(im.id)>=0; }); }
+
+/* The seven stages. state: done | now | wait | na. d = detail lines (html), b = what holds it up ({t, alert}) */
+function stages(){
+  var f=S.o.fields, st=txt(f[O.status]), rank=RANK[st]==null?0:RANK[st], lines=S.lines, imps=S.imps, all=!!S.part.all;
+  var out=[];
+  /* 1 Proof */
+  (function(){ var s={k:'proof',name:'Proof',d:[],b:[]};
+    var signedAt=pd(f[O.signedAt]), packet=arr(f[O.packet]).length>0, sent=!!txt(f[O.panda])||rank>=1;
+    var withProof=lines.filter(function(l){return arr(l.fields[L.proofs]).length;}), ok=lines.filter(function(l){return yes(l.fields[L.proofOk]);});
+    var sLines=lines.filter(function(l){return arr(l.fields[L.signed]).length;});
+    var signed=!!(signedAt||packet)||(lines.length&&sLines.length===lines.length);
+    if(signed){ s.state='done'; s.when=signedAt?'Signed '+rel(signedAt):'Signed'; }
+    else if(rank>=2){ s.state='done'; s.when='Approved'; s.d.push('No signed packet saved in Airtable'); }
+    else if(sent){ s.state='now'; s.when='Sent'; s.b.push({t:'Waiting on the customer to sign the proof'}); }
+    else if(withProof.length){ s.state='now'; s.when='In review'; s.b.push({t:'Proofs in review: '+ok.length+' of '+lines.length+' lines approved'}); }
+    else { s.state=lines.length||!all?'wait':'wait'; s.b.push({t:'Waiting on proofs from Art'}); }
+    if(lines.length) s.d.push('<b>'+sLines.length+' of '+lines.length+'</b> lines have their signed page'+(withProof.length<lines.length?' · '+(lines.length-withProof.length)+' without a proof':''));
+    lines.forEach(function(l){ var c=txt(l.fields[L.check]); if(!c) return; var first=c.split('\n')[0], ii=txt(l.fields[L.impIds])||lineName(l);
+      if(/^\s*CHECK/i.test(first)) s.b.push({t:ii+': signed page doesn\'t match ('+first.replace(/^\s*CHECK\s*·?\s*/i,'')+')',alert:true});
+      else if(/^\s*NOT INITIALED/i.test(first)) s.b.push({t:ii+': customer didn\'t initial the proof'+(first.match(/page \d+/i)?' ('+first.match(/page \d+/i)[0]+')':'')}); });
+    var paid=pd(f[O.paid]);
+    s.d.push(paid?'Paid '+rel(paid):'<span>Not paid yet</span>');
+    if(!paid&&signed&&rank<3) s.b.push({t:'Waiting on payment'});
+    out.push(s); })();
+  /* 2 Garments */
+  (function(){ var s={k:'garments',name:'Garments',d:[],b:[]};
+    var g=lines.filter(isGarment), ord=g.filter(function(l){return yes(l.fields[L.ordered])||yes(l.fields[L.stock]);}), rec=g.filter(function(l){return yes(l.fields[L.received]);});
+    var pos=[]; g.forEach(function(l){ var p=txt(l.fields[L.po]), v=txt(l.fields[L.supplier]); if(p) pos.push(p+(v?' ('+v+')':'')); });
+    pos=pos.filter(function(x,i){return pos.indexOf(x)===i;});
+    if(!g.length){ s.state=all?'na':'wait'; s.when=all?'No garments to order':''; }
+    else if(rec.length===g.length){ s.state='done'; var t=latest(rec.map(function(l){return pd(l.fields[L.receivedAt]);})); s.when='All in'+(t?' '+rel(t):''); }
+    else if(ord.length){ s.state='now'; s.when=rec.length?rec.length+' of '+g.length+' lines in':'Ordered'; }
+    else s.state='wait';
+    if(g.length) s.d.push('Ordered <b>'+ord.length+' of '+g.length+'</b>'+(pos.length?' · PO '+esc(pos.join(', ')):''));
+    if(g.length&&rec.length) s.d.push('In <b>'+rec.length+' of '+g.length+'</b>');
+    g.forEach(function(l){ var lf=l.fields, q=lineQty(lf), nm=lineName(l);
+      if(yes(lf[L.misship])&&!yes(lf[L.misshipRes])) s.b.push({t:'Mis-ship on '+nm+(txt(lf[L.misshipDet])?': '+txt(lf[L.misshipDet]).split('\n')[0]:''),alert:true});
+      if(yes(lf[L.received])&&q.act>0&&q.act<q.want) s.d.push('<span class="bad">'+esc(nm)+': '+q.act+' of '+q.want+' in</span>');
+      if(!yes(lf[L.received])&&(yes(lf[L.ordered])||yes(lf[L.stock]))){ var eta=pd(lf[L.arrival]); s.b.push({t:'Not in yet: '+nm+(txt(lf[L.po])?' (PO '+txt(lf[L.po])+')':'')+(eta?' · expected '+rel(eta):'')}); }
+      if(!yes(lf[L.ordered])&&!yes(lf[L.stock])&&rank>=2) s.b.push({t:'Not ordered yet: '+nm}); });
+    S.bos.filter(boOpen).forEach(function(b){ var bf=b.fields, eta=pd(bf[B.eta]), stt=txt(bf[B.status]);
+      s.b.push({t:'Backorder: '+boText(b)+' · '+stt+(eta?' · restock '+rel(eta):'')+(stt==='Back in stock'&&txt(bf[B.stock])?' · '+txt(bf[B.stock]).split('\n')[0]:'')}); });
+    out.push(s); })();
+  /* 3 Pre-press */
+  (function(){ var s={k:'prepress',name:'Pre-press',d:[],b:[]};
+    var need=imps.filter(function(im){ var k=impKind(im.fields); return k==='screen'||k==='trim'; }), done=0, any=0, when=[], who=[];
+    need.forEach(function(im){ var x=im.fields, k=impKind(x), id=impLabel(x), miss=[];
+      if(k==='screen'){ if(!yes(x[I.sepd])) miss.push('not sep\'d'); if(!yes(x[I.burned])) miss.push('screens not burned'); if(!yes(x[I.inksReady])) miss.push('inks not mixed');
+        if(yes(x[I.sepd])||yes(x[I.burned])||yes(x[I.inksReady])) any++;
+        when.push(pd(x[I.sepdAt]),pd(x[I.burnedAt]),pd(x[I.inksAt])); if(txt(x[I.separator])) who.push(txt(x[I.separator])); }
+      else { if(!yes(x[I.trims])) miss.push(yes(x[I.sepd])?'transfers ordered, not in yet':'transfers / trims not in'); else any++; }
+      var d=shop(x[I.start]), soon=!!d&&dd(today(),d)>=0&&dd(today(),d)<=1&&!yes(x[I.finished]);   // prints today / tomorrow: say so first
+      if(!miss.length) done++; else s.b.push({t:id+(soon?' prints '+rel(d)+': ':': ')+miss.join(', '),soon:soon}); });
+    s.b.sort(function(a,b){return (b.soon?1:0)-(a.soon?1:0);});
+    if(!need.length){ s.state=all?'na':'wait'; s.when=all&&imps.length?'Nothing to prep':''; }
+    else if(done===need.length){ s.state='done'; var t=latest(when); s.when='Ready'+(t?' '+rel(t):''); }
+    else { s.state=any||done?'now':'wait'; s.when=done+' of '+need.length+' ready'; }
+    if(need.length) s.d.push(need.map(function(im){ var x=im.fields, k=impKind(x), ok=k==='screen'?yes(x[I.sepd])&&yes(x[I.burned])&&yes(x[I.inksReady]):yes(x[I.trims]);
+      return '<b>'+esc(impLabel(x))+'</b> '+(ok?'✓':'…'); }).join(' · '));
+    who=who.filter(function(x,i){return who.indexOf(x)===i;}); if(who.length) s.d.push('Sep\'d by '+esc(who.join(', ')));
+    out.push(s); })();
+  /* 4 Scheduled */
+  (function(){ var s={k:'scheduled',name:'Scheduled',d:[],b:[]};
+    var pr=imps.filter(function(im){return impKind(im.fields)!=='finish';}), sch=pr.filter(function(im){return shop(im.fields[I.start]);});
+    if(!pr.length){ s.state=all?'na':'wait'; }
+    else if(sch.length===pr.length){ s.state='done'; var first=sch.map(function(im){return shop(im.fields[I.start]);}).sort(function(a,b){return a-b;})[0]; s.when=rel(first)+' '+fTime(first); }
+    else { s.state=sch.length?'now':'wait'; s.when=sch.length?sch.length+' of '+pr.length+' on the schedule':''; }
+    sch.forEach(function(im){ var x=im.fields, d=shop(x[I.start]);
+      s.d.push('<b>'+esc(impLabel(x))+'</b> '+esc(pressName(txt(x[I.equip])))+' · '+esc(relT(d))+(yes(x[I.rpLock])?' · re-print locked':yes(x[I.locked])?' · locked':'')); });
+    pr.filter(function(im){return !shop(im.fields[I.start]);}).forEach(function(im){ if(rank>=2) s.b.push({t:impLabel(im.fields)+': not on the schedule yet'}); });
+    out.push(s); })();
+  /* 5 Printed */
+  (function(){ var s={k:'printed',name:'Printed',d:[],b:[]};
+    var pr=imps.filter(function(im){return impKind(im.fields)!=='finish';}), fin=pr.filter(function(im){return yes(im.fields[I.finished]);}),
+        run=pr.filter(function(im){return !yes(im.fields[I.finished])&&(yes(im.fields[I.running])||yes(im.fields[I.setup]));});
+    if(!pr.length) s.state=all?'na':'wait';
+    else if(fin.length===pr.length){ s.state='done'; var t=latest(fin.map(function(im){return pd(im.fields[I.finishedAt]);})); s.when=t?'Finished '+rel(t):'Finished'; }
+    else { s.state=fin.length||run.length?'now':'wait'; s.when=fin.length||run.length?fin.length+' of '+pr.length+' printed':''; }
+    fin.forEach(function(im){ var x=im.fields, t=pd(x[I.finishedAt]); s.d.push('<b>'+esc(impLabel(x))+'</b> ✓ '+esc([t?relT(t):'',txt(x[I.operator])].filter(Boolean).join(' · '))); });
+    run.forEach(function(im){ var x=im.fields; s.d.push('<b>'+esc(impLabel(x))+'</b> '+(yes(x[I.running])?'printing now':'setting up')+(txt(x[I.operator])?' · '+esc(txt(x[I.operator])):'')); });
+    out.push(s); })();
+  /* 6 Caught */
+  (function(){ var s={k:'caught',name:'Caught',d:[],b:[]};
+    var pr=imps.filter(function(im){return impKind(im.fields)!=='finish';}), c=pr.filter(function(im){return yes(im.fields[I.caught]);});
+    if(!pr.length) s.state=all?'na':'wait';
+    else if(c.length===pr.length){ s.state='done'; var t=latest(c.map(function(im){return pd(im.fields[I.caughtAt]);})); s.when=t?'Caught '+rel(t):'Caught'; }
+    else { s.state=c.length?'now':'wait'; s.when=c.length?c.length+' of '+pr.length+' caught':''; }
+    c.forEach(function(im){ var t=pd(im.fields[I.caughtAt]); s.d.push('<b>'+esc(impLabel(im.fields))+'</b> ✓'+(t?' '+esc(relT(t)):'')); });
+    var dmg=S.issues.reduce(function(a,x){return a+num(x.fields[X.pcs]);},0);
+    if(dmg) s.d.push('<span class="bad">'+plural(dmg,'damaged piece')+'</span> · see Issues');
+    if(num(f[O.boxes])) s.d.push(plural(num(f[O.boxes]),'box')+' packed');
+    S.issues.filter(issueOpen).forEach(function(x){ var xf=x.fields; s.b.push({t:'Open issue: '+(txt(xf[X.res])||'needs a decision')+' · '+issueLabel(x)+(num(xf[X.pcs])?' · '+plural(num(xf[X.pcs]),'pc'):''),alert:txt(xf[X.status])==='Awaiting Review'}); });
+    out.push(s); })();
+  /* 7 Shipped / Picked up */
+  (function(){ var pu=pickup(), s={k:'out',name:pu?'Picked up':'Shipped',d:[],b:[]};
+    var shipD=pd(f[O.shipDate]), comp=pd(f[O.completed]), trk=txt(f[O.tracking]);
+    if(rank>=7){ s.state='done'; s.when=(pu?'Picked up':'Shipped')+((shipD||comp)?' '+rel(shipD||comp):''); }
+    else if(rank===6){ s.state='now'; s.when=pu?'Ready for pick-up':'Waiting to ship'; s.b.push({t:pu?'Caught and packed: waiting for the customer to pick up':'Caught and packed: waiting to ship'}); }
+    else s.state='wait';
+    s.d.push(esc(txt(f[O.ship])||'No ship method set'));
+    if(trk) s.d.push(trackHtml(txt(f[O.carrier]),trk));
+    out.push(s); })();
+  /* order status floor: a finished / caught order shouldn't read as waiting on an old step nobody ticked */
+  var floor=rank>=7?7:rank===6?6:0;
+  out.forEach(function(s,i){ if(i<floor&&s.state!=='done'&&s.state!=='na'){ s.state='done'; s.when=s.when||'Done'; s.b=s.b.filter(function(b){return b.alert;}); } });
+  return out;
+}
+function pressName(e){ return ({'Press 1 - ROQ NEXT':'Press 1','Press 2 - ROQ YOU':'Press 2','Press 1 & 2 - SPLIT':'Press 1 & 2','Flatstock - M&R Saturn':'Flatstock','Embroidery - TAJIMA 6-Head':'Embroidery'})[e]||e||'No press'; }
+function trackHtml(carrier,t){ var u=/^1Z/i.test(t)?'https://www.ups.com/track?tracknum='+encodeURIComponent(t):/fedex/i.test(carrier)||/^\d{12,15}$/.test(t)?'https://www.fedex.com/fedextrack/?trknbr='+encodeURIComponent(t):/usps/i.test(carrier)||/^\d{20,22}$/.test(t)?'https://tools.usps.com/go/TrackConfirmAction?tLabels='+encodeURIComponent(t):'';
+  return esc(carrier?carrier+' ':'')+(u?'<a class="p-off-link" href="'+u+'" target="_blank" rel="noopener">'+esc(t)+' ↗</a>':esc(t)); }
+
+
+/* ================= Production Overview v2 ================= */
+var T_JN='tbltDTszZtoWBYn0y';
+var JN={note:'fldiotIhWDDkO8daQ',order:'fldWA4vTXKntGqVWd',about:'fldAheAabLOleJR55',from:'fldMBmPgloFRaTapq',fu:'fldhiSY5pze9UU2n3',done:'fld5SDnOgiHoSYb8C',
+  doneAt:'fldeMzZ30JGcLRYnN',created:'fldlL3Oq0r4m3fvdf',num:'fld61sQMH1Beh6ggR',cust:'fld8cpxd4sXDvwXWD',kind:'fldlkBVX1R7ndh7Mh'};
+var FROM=['Slack','Verbal','Email','Other'];
+var OPEN_ST=['Ready to Order','Ordered - In Production','Pre-press','Delayed - Mis-Shipment - Needs Order','Scheduled, Screened, & Inbound',
+  'Received & Staged','On-Press','Delayed - Mis-Print','Delayed - Mis-Print - Needs Order','Caught - Awaiting Ship','Partially Completed'];
+var RPF={lock:'flduvuUWAzzDYby6y',sepd:'fldvgRleMqIOTrAGx',burned:'fldwutzrKZ2k3FhSy',inks:'fldov8WDDSl1ytGeo'};
+var P={cards:[],byNum:{},byId:{},notes:[],view:store('pine_pm_view')||'todo',ofil:'all',q:'',sel:null,showDone:false,busy:0,seq:0,
+  add:{due:'',from:'Verbal'},ord:{kind:'Update',due:'',from:'Verbal'}};
+window.pineBusy=function(){ var a=document.getElementById('addText'), b=document.getElementById('ordText'); return P.busy>0||!!(a&&a.value.trim())||!!(b&&b.value.trim()); };
+function toast(t){ var e=$('toast'); e.textContent=t; e.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(function(){e.hidden=true;},3000); }
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addD(n){ var d=today(); d.setDate(d.getDate()+n); return d; }
+function nextDow(w){ var d=today(); do{ d.setDate(d.getDate()+1); }while(d.getDay()!==w); return d; }
+function weekEnd(){ var d=today(), n=(7-d.getDay())%7; d.setDate(d.getDate()+n); return d; }   // through Sunday
+function isTask(n){ return txt(n.fields[JN.kind])!=='Update'; }
+function isDone(n){ return yes(n.fields[JN.done]); }
+function dueChips(cur,id){ var opts=[['','No date'],[iso(today()),'Today'],[iso(addD(1)),'Tomorrow'],[iso(today().getDay()===5?addD(7):nextDow(5)),'Friday'],[iso(nextDow(1)),'Next Mon']];
+  return '<div class="chips" id="'+id+'"><span class="p-label">Due</span>'+opts.map(function(o){return '<button type="button" class="'+(cur===o[0]?'is-on':'')+'" data-v="'+o[0]+'">'+o[1]+'</button>';}).join('')+
+    '<input type="date" class="p-input" value="'+esc(cur)+'" aria-label="Due on"></div>'; }
+function fromChips(cur,id){ return '<div class="chips" id="'+id+'"><span class="p-label">From</span>'+FROM.map(function(o){return '<button type="button" class="'+(cur===o?'is-on':'')+'" data-v="'+o+'">'+o+'</button>';}).join('')+'</div>'; }
+function bindChips(id,obj,key){ var e=$(id); if(!e) return; var set=function(v){ obj[key]=v; e.querySelectorAll('button').forEach(function(b){b.classList.toggle('is-on',b.dataset.v===v);}); var d=e.querySelector('input[type=date]'); if(d) d.value=v; };
+  e.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ set(b.dataset.v); }; }); var d=e.querySelector('input[type=date]'); if(d) d.onchange=function(){ set(this.value); }; }
+
+/* ---------- writes: Job Notes only ---------- */
+async function atWrite(method,path,body){
+  if(PRACTICE){ await new Promise(function(r){setTimeout(r,120);}); return null; }
+  var r=await fetch('https://api.airtable.com/v0/'+BASE+'/'+path,{method:method,headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var j=await r.json().catch(function(){return {};});
+  if(!r.ok) throw new AtErr((j.error&&(j.error.message||j.error.type))||('Airtable '+r.status),r.status);
+  return j;
+}
+async function addNote(f){
+  P.busy++;
+  try{ var j=await atWrite('POST',T_JN+'?returnFieldsByFieldId=true',{fields:f,typecast:true});
+    var rec=j&&j.id?j:{id:'recPRACTICE'+String(Date.now()).slice(-6),createdTime:new Date().toISOString(),fields:f};
+    rec.fields=Object.assign({},f,rec.fields||{}); rec.fields[JN.created]=rec.fields[JN.created]||rec.createdTime||new Date().toISOString();
+    var oid=f[JN.order]&&f[JN.order][0], c=oid&&P.byId[oid]; if(c){ rec.fields[JN.num]=[c.num]; rec.fields[JN.cust]=[c.cust]; }
+    P.notes.unshift(rec); return rec; }
+  finally{ P.busy--; }
+}
+async function patchNote(n,f){
+  P.busy++; var old={}; Object.keys(f).forEach(function(k){ old[k]=n.fields[k]; n.fields[k]=f[k]; }); render();
+  try{ await atWrite('PATCH',T_JN+'/'+n.id,{fields:f,typecast:true}); }
+  catch(e){ Object.keys(old).forEach(function(k){ n.fields[k]=old[k]; }); render(); toast('Not saved: '+(e.message||'Airtable error')); }
+  finally{ P.busy--; }
+}
+function doneF(on){ var f={}; f[JN.done]=on; f[JN.doneAt]=on?new Date().toISOString():null; return f; }
+
+/* ---------- load ---------- */
+async function boot(){
+  if(!token()){ showMenu(true); $('app').innerHTML='<div class="msg"><b>Paste the Airtable token</b>Open ⚙ (top right) and paste it once. It stays on this computer.</div>'; return; }
+  var seq=++P.seq; if(!P.cards.length) $('app').innerHTML='<div class="msg"><b>Loading…</b>Your to-do list and the open orders.</div>';
+  try{
+    var notes=await list(T_JN,{formula:"OR(NOT({Done}),DATETIME_DIFF(NOW(),{Created},'days')<60)",fields:vals(JN)}); if(seq!==P.seq) return;
+    P.notes=notes.sort(function(a,b){ return String(b.fields[JN.created]||b.createdTime).localeCompare(String(a.fields[JN.created]||a.createdTime)); });
+    if(!P.cards.length) render();   // the to-do list doesn't wait for the orders
+    var stF=function(fld){ return 'OR('+OPEN_ST.map(function(s){return 'FIND("'+s+'",ARRAYJOIN({'+fld+'}))';}).join(',')+')'; };
+    var orders=await list(T.ord,{formula:'OR('+OPEN_ST.map(function(s){return "{Order Status}='"+s+"'";}).join(',')+')',fields:vals(O)}); if(seq!==P.seq) return;
+    var lines=await list(T.li,{formula:stF('Order Status Lookup'),fields:LINE_FIELDS}); if(seq!==P.seq) return;
+    var imps=await list(T.imp,{formula:stF('Order Status Lookup'),fields:vals(I).concat(vals(RPF))}); if(seq!==P.seq) return;
+    var xi=[]; orders.forEach(function(o){ xi=xi.concat(ids(o.fields[O.issues])); }); lines.forEach(function(l){ xi=xi.concat(ids(l.fields[L.issues])); });
+    var issues=await byIds(T.iss,xi,vals(X)); if(seq!==P.seq) return;
+    var map=function(a){ var m={}; a.forEach(function(x){m[x.id]=x;}); return m; }, LM=map(lines), IM=map(imps), XM=map(issues);
+    var pick=function(m,idl){ var out=[], s={}; idl.forEach(function(id){ if(m[id]&&!s[id]){ s[id]=1; out.push(m[id]); } }); return out; };
+    P.cards=orders.map(function(o){ var f=o.fields, ol=pick(LM,ids(f[O.lines])), ip=ids(f[O.prints]), ix=ids(f[O.issues]);
+      ol.forEach(function(l){ ip=ip.concat(ids(l.fields[L.imps])); ix=ix.concat(ids(l.fields[L.issues])); });
+      var c={o:o,lines:ol,imps:sortImps(pick(IM,ip)),issues:pick(XM,ix),bos:[]}; model1(c); return c; });
+    P.byNum={}; P.byId={}; P.cards.forEach(function(c){ P.byNum[c.num]=c; P.byId[c.o.id]=c; });
+    render();
+  }catch(e){ if(seq===P.seq) fail(e); }
+}
+function ctx(c){ S.o=c.o; S.lines=c.lines; S.imps=c.imps; S.issues=c.issues; S.bos=c.bos; S.part={all:true}; }
+/* where it is (as My Orders v3), what it waits on, reprints */
+function model1(c){
+  ctx(c); var f=c.o.fields, st=txt(f[O.status]), due=pd(f[O.due]), pu=/pick-?up/i.test(txt(f[O.ship]));
+  c.num=txt(f[O.num]); c.cust=txt(f[O.cust]); c.st=st; c.due=due; c.rep=txt(f[O.rep]); c.late=!!due&&due<today()&&st!=='Partially Completed';
+  var ss=stages(), byK={}; ss.forEach(function(s){ byK[s.k]=s; }); var done=function(k){ return byK[k].state==='done'||byK[k].state==='na'; };
+  var first=ss.find(function(s){return s.state!=='done'&&s.state!=='na';}); if(first) first.state='now';
+  var pr=c.imps.filter(function(im){ return impKind(im.fields)!=='finish'; });
+  var next=pr.filter(function(im){ return !yes(im.fields[I.finished])&&shop(im.fields[I.start]); }).map(function(im){ return shop(im.fields[I.start]); }).sort(function(a,b){return a-b;})[0];
+  var running=pr.some(function(im){ return !yes(im.fields[I.finished])&&(yes(im.fields[I.running])||yes(im.fields[I.setup])); });
+  var past=!!next&&dd(today(),next)<0, when=function(d){ return dd(today(),d)<0?fDay(d)+' · not marked printed':dd(today(),d)<=1?relT(d):fDay(d); };   // v4: a print date that has passed
+  var w, sub='';
+  if(/^Delayed - Mis-Print/.test(st)){ w='Reprinting'; if(next) sub=when(next); }
+  else if(st==='Partially Completed') w='Partly shipped';
+  else if(st==='Caught - Awaiting Ship'||(done('printed')&&done('caught')&&pr.length)) w=pu?'Ready for pick-up':'Ready to ship';
+  else if(pr.length&&done('printed')) w='Printed, packing';
+  else if(running||(pr.length&&pr.some(function(im){return yes(im.fields[I.finished]);}))) w='Printing';
+  else if(!done('garments')) w='Getting garments';
+  else if(next){ w=past?'Scheduled':'On the schedule'; sub=when(next); }
+  else w='Getting ready';
+  c.where=w; c.sub=sub;
+  var chk=[]; if(c.late) chk.push('late'); if(past) chk.push('schedule passed'); if(/^Delayed/.test(st)) chk.push(/Mis-Ship/.test(st)?'mis-ship':'mis-print');
+  c.lines.forEach(function(l){ var lf=l.fields, q=lineQty(lf);
+    if(yes(lf[L.misship])&&!yes(lf[L.misshipRes])&&chk.indexOf('mis-ship')<0) chk.push('mis-ship');
+    if(yes(lf[L.received])&&q.act>0&&q.act<q.ord&&chk.indexOf('garments short')<0) chk.push('garments short'); });
+  if(c.issues.some(function(x){ var r=txt(x.fields[X.res]); return (r==='REFUND'||r==='RE-PRINT')&&!/Resolved|Completed/i.test(txt(x.fields[X.status])); })&&chk.indexOf('mis-print')<0) chk.push('damage being sorted');
+  c.chk=chk;
+  var blocks=[]; ss.forEach(function(s){ s.b.forEach(function(b){ if(b.alert||s.state==='now') blocks.push(b); }); });
+  blocks.sort(function(a,b){ return (b.alert?2:b.soon?1:0)-(a.alert?2:a.soon?1:0); }); c.blocks=blocks;
+  c.garm=!done('garments');
+  c.rps=[];
+  c.lines.forEach(function(l){ var lf=l.fields, rq=num(lf[L.rpQty]), ordered=yes(lf[L.rpOrdered]), recvd=yes(lf[L.rpReceived]);
+    var lx=c.issues.filter(function(x){ return ids(x.fields[X.line]).indexOf(l.id)>=0&&txt(x.fields[X.res])==='RE-PRINT'; });
+    if(!rq&&!ordered&&!lx.length) return;
+    var open=lx.some(function(x){ return !/Resolved|Completed/i.test(txt(x.fields[X.status])); });
+    var im=c.imps.filter(function(i){ return ids(i.fields[I.lines]).indexOf(l.id)>=0; });
+    var prep=im.length&&im.every(function(i){ var x=i.fields; return impKind(x)!=='screen'||(yes(x[RPF.sepd])&&yes(x[RPF.burned])&&yes(x[RPF.inks])); });
+    var steps=[['Approved',lx.some(function(x){return yes(x.fields[X.approved]);})||ordered],['Garments ordered',ordered],['Garments in',recvd],['Screens & inks',prep&&recvd],['Scheduled',im.some(function(i){return yes(i.fields[RPF.lock]);})],['Done',!open&&lx.length>0]];
+    var nowI=steps.findIndex(function(s){return !s[1];}); if(nowI<0&&!open) return;
+    c.rps.push({name:txt(lf[L.impIds])||lineName(l),qty:rq||lx.reduce(function(a,x){return a+num(x.fields[X.pcs]);},0),po:txt(lf[L.rpPo]),steps:steps,nowI:nowI}); });
+}
+function notesOf(id){ return P.notes.filter(function(n){ return ids(n.fields[JN.order]).indexOf(id)>=0; }); }
+function openTasks(id){ return notesOf(id).filter(function(n){ return isTask(n)&&!isDone(n); }); }
+
+/* ---------- render ---------- */
+function render(){
+  var a=$('app');
+  if(!a.querySelector('.panes')){ a.innerHTML='<div class="panes"><section class="left"><div class="views" role="tablist" id="views"></div><div id="leftBody"></div></section><section class="right" id="right" aria-label="Order"></section></div>'; }
+  var nt=P.notes.filter(function(n){ return isTask(n)&&!isDone(n); }).length;
+  $('views').innerHTML=[['todo','To do',nt],['orders','Orders',P.cards.length]].map(function(v){ return '<button class="p-tab'+(P.view===v[0]?' is-on':'')+'" role="tab" aria-selected="'+(P.view===v[0])+'" type="button" data-v="'+v[0]+'">'+v[1]+' <span class="p-count">'+v[2]+'</span></button>'; }).join('');
+  $('views').querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){ if(P.view!==b.dataset.v||b.dataset.v==='todo') P.sel=null; P.view=b.dataset.v; store('pine_pm_view',P.view); render(); };   /* v3: To do = just the tasks (the open order closes) */ });
+  if(P.view==='todo') renderTodo(); else renderOrders();
+  renderRight();
+}
+/* to do */
+function renderTodo(){
+  var keep=$('addText')?$('addText').value:'';
+  var t=iso(today()), we=iso(weekEnd()), tasks=P.notes.filter(isTask), open=tasks.filter(function(n){return !isDone(n);}), done=tasks.filter(isDone);
+  var g={over:[],today:[],week:[],later:[],none:[]};
+  open.forEach(function(n){ var d=n.fields[JN.fu]; if(!d) g.none.push(n); else if(d<t) g.over.push(n); else if(d===t) g.today.push(n); else if(d<=we) g.week.push(n); else g.later.push(n); });
+  Object.keys(g).forEach(function(k){ g[k].sort(function(a,b){ return String(a.fields[JN.fu]||'').localeCompare(String(b.fields[JN.fu]||'')); }); });
+  var sec=function(cls,name,a){ return a.length?'<div class="grp '+cls+'">'+name+' · '+a.length+'</div><div class="todo">'+a.map(taskHtml).join('')+'</div>':''; };
+  var h='<div class="card add"><div class="add-line"><input id="addText" class="p-input" placeholder="Add a task… (type #11307 to link an order)" autocomplete="off" aria-label="New task"><button class="p-btn p-btn-main" type="button" id="addBtn">Add</button></div>'+
+    dueChips(P.add.due,'addDue')+fromChips(P.add.from,'addFrom')+'</div>'+
+    sec('over','Overdue',g.over)+sec('','Today',g.today)+sec('','This week',g.week)+sec('','Later',g.later)+sec('','No date',g.none)+
+    (!open.length?'<div class="empty">Nothing on the list. Add a task above.</div>':'')+
+    (done.length?'<button class="more" type="button" id="showDone">'+(P.showDone?'Hide finished':plural(done.length,'finished task'))+'</button>'+(P.showDone?'<div class="todo">'+done.slice(0,30).map(taskHtml).join('')+'</div>':''):'');
+  $('leftBody').innerHTML=h; $('addText').value=keep;
+  bindChips('addDue',P.add,'due'); bindChips('addFrom',P.add,'from');
+  var add=async function(){ var v=$('addText').value.trim(); if(!v){ $('addText').focus(); return; }
+    var f={}; f[JN.note]=v; f[JN.kind]='Task'; f[JN.from]=P.add.from; f[JN.about]='General'; if(P.add.due) f[JN.fu]=P.add.due;
+    var m=v.match(/#(\d{4,6})\b/), c=m&&P.byNum[m[1]]; if(c) f[JN.order]=[c.o.id];
+    $('addBtn').disabled=true;
+    try{ await addNote(f); $('addText').value=''; P.add.due='';   /* Stephen: reset the due day after each task */ toast((PRACTICE?'Practice: ':'')+'Task added'+(c?' to #'+c.num:'')); render(); $('addText').focus(); }
+    catch(e){ $('addBtn').disabled=false; toast('Not saved: '+(e.message||'Airtable error')+'. Your text is still there.'); } };
+  $('addBtn').onclick=add; $('addText').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+  bindTasks($('leftBody'));
+  var sd=$('showDone'); if(sd) sd.onclick=function(){ P.showDone=!P.showDone; renderTodo(); };
+}
+function dueLabel(d){ var t=iso(today()); if(!d) return ''; if(d<t) return {t:rel(pd(d))+' · overdue',over:true}; if(d===t) return {t:'Today'}; return {t:rel(pd(d))}; }
+function taskHtml(n){ var f=n.fields, oid=ids(f[JN.order])[0], c=oid&&P.byId[oid], numS=txt(f[JN.num]), dn=isDone(n), dl=dueLabel(f[JN.fu]);
+  return '<div class="t'+(dn?' is-done':'')+(oid&&P.sel===oid?' is-on':'')+'"><button class="tick" type="button" data-tick="'+n.id+'" aria-label="'+(dn?'Not done':'Done')+'">'+(dn?'✓':'')+'</button>'+
+    '<button class="t-main'+(c?' has-o':'')+'" type="button" '+(c?'data-o="'+oid+'"':'tabindex="-1"')+'><span class="t-txt">'+esc(txt(f[JN.note]))+'</span>'+
+    '<span class="t-meta">'+(numS?'<span class="p-id">#'+esc(numS)+'</span><span>'+esc(txt(f[JN.cust]))+'</span>':'')+
+      (dl&&!dn?'<span class="t-due'+(dl.over?' over':'')+'">'+esc(dl.t)+'</span>':'')+(txt(f[JN.from])?'<span>'+esc(txt(f[JN.from]))+'</span>':'')+
+      (dn&&f[JN.doneAt]?'<span>done '+esc(relT(new Date(f[JN.doneAt])))+'</span>':'')+'</span></button></div>'; }
+function bindTasks(root){
+  root.querySelectorAll('[data-tick]').forEach(function(b){ b.onclick=function(){ var n=P.notes.find(function(x){return x.id===b.dataset.tick;}); if(n) patchNote(n,doneF(!isDone(n))); }; });
+  root.querySelectorAll('[data-o]').forEach(function(b){ b.onclick=function(){ P.sel=b.dataset.o; render(); if(window.innerWidth<=1000) $('right').scrollIntoView({behavior:'smooth'}); }; });
+}
+/* orders */
+function renderOrders(){
+  if(!P.cards.length){ $('leftBody').innerHTML='<div class="empty">Loading the open orders…</div>'; return; }
+  var fil=[['all','All'],['chk','Check with production'],['garm','Garments'],['rp','Reprints']], test={all:function(){return true;},chk:function(c){return c.chk.length;},garm:function(c){return c.garm;},rp:function(c){return c.rps.length;}};
+  var q=P.q.toLowerCase().replace(/^#/,''), cs=P.cards.slice().sort(function(a,b){ var x=a.due?+a.due:9e15, y=b.due?+b.due:9e15; return x-y||(+a.num)-(+b.num); });
+  var shown=cs.filter(test[P.ofil]); if(q) shown=cs.filter(function(c){ return c.num.indexOf(q)===0||c.cust.toLowerCase().indexOf(q)>=0; });
+  $('leftBody').innerHTML='<div style="display:flex;flex-direction:column;gap:8px"><input id="q" class="p-input p-search" type="search" placeholder="Order # or customer" autocomplete="off" aria-label="Find an order" value="'+esc(P.q)+'">'+
+    '<div class="ofil">'+fil.map(function(x){ return '<button class="p-tab'+(P.ofil===x[0]&&!q?' is-on':'')+'" type="button" data-f="'+x[0]+'">'+x[1]+' <span class="p-count">'+cs.filter(test[x[0]]).length+'</span></button>'; }).join('')+'</div>'+
+    (shown.length?'<div class="ol">'+shown.map(orderHtml).join('')+'</div>':'<div class="empty">Nothing here.</div>')+'</div>';
+  var qi=$('q'); qi.oninput=function(){ P.q=this.value; var pos=this.selectionStart; renderOrders(); var n=$('q'); n.focus(); n.setSelectionRange(pos,pos); };
+  $('leftBody').querySelectorAll('[data-f]').forEach(function(b){ b.onclick=function(){ P.ofil=b.dataset.f; P.q=''; renderOrders(); }; });
+  $('leftBody').querySelectorAll('[data-o]').forEach(function(b){ b.onclick=function(){ P.sel=b.dataset.o; render(); if(window.innerWidth<=1000) $('right').scrollIntoView({behavior:'smooth'}); }; });
+}
+function orderHtml(c){ var ot=openTasks(c.o.id).length;
+  return '<button class="o'+(P.sel===c.o.id?' is-on':'')+'" type="button" data-o="'+c.o.id+'"><span class="p-id">#'+esc(c.num)+'</span>'+
+    '<span class="o-main"><span class="o-cust">'+esc(c.cust||'No customer')+'</span><span class="o-where">'+esc(c.where)+(c.sub?' <small>· '+esc(c.sub)+'</small>':'')+(ot?'<span class="nb">'+plural(ot,'task')+'</span>':'')+'</span>'+
+      (c.chk.length?'<span class="o-chk">Check · '+esc(c.chk.join(', '))+'</span>':'')+'</span>'+
+    '<span class="o-due'+(c.late?' late':'')+'">'+(!c.due?'No date':'<b>'+(c.late?'Late':esc(MON[c.due.getMonth()]+' '+c.due.getDate()))+'</b>'+(c.late?esc('was due '+MON[c.due.getMonth()]+' '+c.due.getDate()):'due'))+'</span></button>'; }
+/* right: the order */
+function renderRight(){
+  var r=$('right'), c=P.sel&&P.byId[P.sel];
+  if(!c){ var t=iso(today()), we=iso(weekEnd()), open=P.notes.filter(function(n){return isTask(n)&&!isDone(n);});
+    var nT=open.filter(function(n){ var d=n.fields[JN.fu]; return d&&d<=t; }).length, nW=open.filter(function(n){ var d=n.fields[JN.fu]; return d&&d>t&&d<=we; }).length;
+    var chk=P.cards.filter(function(x){return x.chk.length;}).length;
+    r.innerHTML='<div class="card"><h3>At a glance</h3><p style="font-size:var(--p-fs-m);line-height:1.6"><b>'+plural(nT,'task')+'</b> due today or overdue · <b>'+nW+'</b> more this week<br><b>'+plural(P.cards.length,'open order')+'</b>'+(P.cards.length?' · <b>'+chk+'</b> to check with production':'')+'</p><p class="hint" style="margin-top:8px">Click a task with an order, or an order, to see where it is and its updates.</p></div>'; return; }
+  ctx(c); var f=c.o.fields;
+  var h='<section class="oh"><div class="oh-main"><div class="oh-l1"><span class="p-id p-off-oh-id">#'+esc(c.num)+'</span><span class="oh-cust">'+esc(c.cust||'No customer')+'</span></div>'+
+    '<div class="oh-l2">'+(c.due?'Due <b>'+esc(fDay(c.due))+'</b>':'No due date')+(c.rep?' · '+esc(c.rep):'')+(txt(f[O.ship])?' · '+esc(txt(f[O.ship])):'')+' · <span class="hint">'+esc(c.st)+'</span></div></div>'+
+    '<a class="p-btn" href="order.html?order='+encodeURIComponent(c.num)+'" target="_blank" rel="noopener">Order page ↗</a></section>';
+  h+='<div class="card"><div class="where"><span class="where-big">'+esc(c.where)+'</span>'+(c.sub?'<span class="where-sub">'+esc(c.sub)+'</span>':'')+'</div>'+
+    (c.chk.length?'<div class="chk">Check with production · '+esc(c.chk.join(', '))+'</div>':'')+
+    (c.blocks.length?'<ul class="wait">'+c.blocks.slice(0,4).map(function(b){ return '<li class="'+(b.alert?'is-alert':'')+'">'+esc(b.t)+'</li>'; }).join('')+(c.blocks.length>4?'<li style="background:none;border:0">and '+(c.blocks.length-4)+' more</li>':'')+'</ul>':'')+
+    c.rps.map(function(rp){ return '<div style="margin-top:10px;font-size:var(--p-fs-s)"><b>Reprint '+esc(rp.name)+'</b>'+(rp.qty?' · '+plural(rp.qty,'pc'):'')+(rp.po?' · PO '+esc(rp.po):'')+
+      '<div class="rp-steps">'+rp.steps.map(function(s,i){ return '<span class="'+(s[1]?'ok':i===rp.nowI?'now':'')+'">'+(s[1]?'✓ ':'')+esc(s[0])+'</span>'; }).join('')+'</div></div>'; }).join('')+'</div>';
+  var all=notesOf(c.o.id), O_=P.ord;
+  h+='<div class="card" style="margin-top:12px"><h3>Updates &amp; tasks'+(all.length?' <span class="p-count">'+all.length+'</span>':'')+'</h3>'+
+    '<div class="add"><textarea id="ordText" class="p-textarea" placeholder="What happened, or what needs doing on #'+esc(c.num)+'" aria-label="Update or task"></textarea>'+
+    '<div class="chips" id="ordKind"><span class="p-label">This is</span>'+['Update','Task'].map(function(k){ return '<button type="button" class="'+(O_.kind===k?'is-on':'')+'" data-v="'+k+'">'+(k==='Update'?'An update':'A task')+'</button>'; }).join('')+'</div>'+
+    '<div id="ordDueWrap"'+(O_.kind==='Task'?'':' hidden')+'>'+dueChips(O_.due,'ordDue')+'</div>'+fromChips(O_.from,'ordFrom')+
+    '<div><button class="p-btn p-btn-main" type="button" id="ordSave">Save</button></div></div>'+
+    '<div class="tl">'+all.map(timelineHtml).join('')+(!all.length?'<p class="hint" style="padding-top:10px">Nothing yet.</p>':'')+'</div></div>';
+  var keep=$('ordText')?$('ordText').value:''; r.innerHTML=h; $('ordText').value=keep;
+  bindChips('ordKind',O_,'kind'); $('ordKind').querySelectorAll('button').forEach(function(b){ var o=b.onclick; b.onclick=function(){ o(); $('ordDueWrap').hidden=O_.kind!=='Task'; }; });
+  bindChips('ordDue',O_,'due'); bindChips('ordFrom',O_,'from');
+  $('ordSave').onclick=async function(){ var v=$('ordText').value.trim(); if(!v){ $('ordText').focus(); return; }
+    var nf={}; nf[JN.note]=v; nf[JN.kind]=O_.kind; nf[JN.from]=O_.from; nf[JN.order]=[c.o.id]; nf[JN.about]='General'; if(O_.kind==='Task'&&O_.due) nf[JN.fu]=O_.due;
+    this.disabled=true;
+    try{ await addNote(nf); $('ordText').value=''; O_.due=''; toast((PRACTICE?'Practice: ':'')+(O_.kind==='Task'?'Task added':'Update saved')); render(); }
+    catch(e){ this.disabled=false; toast('Not saved: '+(e.message||'Airtable error')+'. Your text is still there.'); } };
+  bindTasks(r);
+}
+function timelineHtml(n){ var f=n.fields, task=isTask(n), dn=isDone(n), cr=f[JN.created]||n.createdTime, dl=dueLabel(f[JN.fu]);
+  var meta=[task?'Task'+(dl&&!dn?' · due '+dl.t:''):'Update',txt(f[JN.from]),cr?relT(new Date(cr)):'',dn&&f[JN.doneAt]?'done '+relT(new Date(f[JN.doneAt])):''].filter(Boolean).join(' · ');
+  return '<div class="u'+(dn?' is-done':'')+'"><span class="u-dot">'+(task?'<button class="tick" type="button" data-tick="'+n.id+'" aria-label="'+(dn?'Not done':'Done')+'">'+(dn?'✓':'')+'</button>':'<i aria-hidden="true"></i>')+'</span>'+
+    '<div class="u-main"><div class="u-txt">'+esc(txt(f[JN.note]))+'</div><div class="u-meta">'+esc(meta)+'</div></div></div>'; }
+function fail(e){ var auth=e&&(e.status===401||e.status===403);
+  $('app').innerHTML='<div class="msg is-alert"><b>'+(auth?'Airtable didn\'t accept the token':'Couldn\'t load')+'</b>'+esc(auth?'Open ⚙ and paste the token again.':(e&&e.message)||'Check the connection and tap Refresh.')+'</div>'; if(auth) showMenu(true); }
+function showMenu(on){ $('gear').hidden=!on; $('gearBtn').setAttribute('aria-expanded',on);
+  if(on){ $('tokHint').textContent=token()?'A token is saved on this computer.':'No token yet: paste it to load.'; setTimeout(function(){$('tokIn').focus();},0); } }
+$('gearBtn').onclick=function(){ showMenu($('gear').hidden); };
+document.addEventListener('pointerdown',function(e){ if(!$('gear').hidden&&!e.target.closest('#gear,#gearBtn')&&token()) showMenu(false); });
+$('tokSave').onclick=function(){ var v=$('tokIn').value.trim(); if(!v) return; store('pine_at_key',v); $('tokIn').value=''; showMenu(false); boot(); };
+$('tokIn').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('tokSave').click(); } });
+$('refreshBtn').onclick=async function(){ try{ if(window.PineUpdate&&PineUpdate.check&&await PineUpdate.check()) return; }catch(e){} boot(); };
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('gear').hidden) showMenu(false); });
+
+/* ================= v5: Nicole's board (Master schedule · Special ship · Finishing & waiting · Nicole's notes) ================= */
+JN.list='fld2UaRpYVZp1cxPY';
+function listOf(n){ return txt(n.fields[JN.list])||'Notes'; }
+P.view=store('pine_pm_view')==='orders'?'orders':'board'; P.day=null; P.showDoneBx={};
+async function boot(){
+  if(!token()){ showMenu(true); $('app').innerHTML='<div class="msg"><b>Paste the Airtable token</b>Open ⚙ (top right) and paste it once. It stays on this computer.</div>'; return; }
+  var seq=++P.seq; if(!P.cards.length) $('app').innerHTML='<div class="msg"><b>Loading…</b>The schedule, special shipping, waiting jobs and your notes.</div>';
+  try{
+    var notes=await list(T_JN,{formula:"OR(NOT({Done}),DATETIME_DIFF(NOW(),{Created},'days')<60)",fields:vals(JN)}); if(seq!==P.seq) return;
+    P.notes=notes.sort(function(a,b){ return String(b.fields[JN.created]||b.createdTime).localeCompare(String(a.fields[JN.created]||a.createdTime)); });
+    var stF=function(fld){ return 'OR('+OPEN_ST.map(function(s){return 'FIND("'+s+'",ARRAYJOIN({'+fld+'}))';}).join(',')+')'; };
+    var orders=await list(T.ord,{formula:'OR('+OPEN_ST.map(function(s){return "{Order Status}='"+s+"'";}).join(',')+')',fields:vals(O)}); if(seq!==P.seq) return;
+    var lines=await list(T.li,{formula:stF('Order Status Lookup'),fields:LINE_FIELDS}); if(seq!==P.seq) return;
+    var imps=await list(T.imp,{formula:stF('Order Status Lookup'),fields:vals(I).concat(vals(RPF))}); if(seq!==P.seq) return;
+    var bos=await list(T.bo,{formula:'OR('+BO_OPEN.map(function(s){return "{Status}='"+s+"'";}).join(',')+')',fields:vals(B)}); if(seq!==P.seq) return;
+    var xi=[]; orders.forEach(function(o){ xi=xi.concat(ids(o.fields[O.issues])); }); lines.forEach(function(l){ xi=xi.concat(ids(l.fields[L.issues])); });
+    var issues=await byIds(T.iss,xi,vals(X)); if(seq!==P.seq) return;
+    var map=function(a){ var m={}; a.forEach(function(x){m[x.id]=x;}); return m; }, LM=map(lines), IM=map(imps), XM=map(issues), BM=map(bos);
+    var pick=function(m,idl){ var out=[], s={}; idl.forEach(function(id){ if(m[id]&&!s[id]){ s[id]=1; out.push(m[id]); } }); return out; };
+    P.cards=orders.map(function(o){ var f=o.fields, ol=pick(LM,ids(f[O.lines])), ip=ids(f[O.prints]), ix=ids(f[O.issues]), ib=ids(f[O.bos]);
+      ol.forEach(function(l){ ip=ip.concat(ids(l.fields[L.imps])); ix=ix.concat(ids(l.fields[L.issues])); ib=ib.concat(ids(l.fields[L.bos])); });
+      var c={o:o,lines:ol,imps:sortImps(pick(IM,ip)),issues:pick(XM,ix),bos:pick(BM,ib)}; model1(c); return c; });
+    P.byNum={}; P.byId={}; P.cards.forEach(function(c){ P.byNum[c.num]=c; P.byId[c.o.id]=c; });
+    render();
+  }catch(e){ if(seq===P.seq) fail(e); }
+}
+function render(){
+  var a=$('app'), keep={}; ['addText','ordText','addShip','addFin'].forEach(function(id){ var e=$(id); if(e) keep[id]=e.value; });
+  var tabs='<div class="views" role="tablist" id="views" style="padding:14px var(--p-page-x) 0">'+[['board','Board'],['orders','Orders',P.cards.length]].map(function(v){
+    return '<button class="p-tab'+(P.view===v[0]?' is-on':'')+'" role="tab" aria-selected="'+(P.view===v[0])+'" type="button" data-v="'+v[0]+'">'+v[1]+(v[2]!=null?' <span class="p-count">'+v[2]+'</span>':'')+'</button>'; }).join('')+'</div>';
+  if(P.view==='orders'){ a.innerHTML=tabs+'<div class="panes" style="padding-top:12px"><section class="left"><div id="leftBody"></div></section><section class="right" id="right" aria-label="Order"></section></div>'; renderOrders(); renderRight(); }
+  else { a.innerHTML=tabs+'<div class="board"><section class="bx bx-sched" id="bxSched"></section><section class="bx" id="bxShip"></section><section class="bx" id="bxFin"></section><section class="bx bx-notes" id="bxNotes"></section></div>'+
+      (P.sel?'<div class="drawer-bg" id="drawerBg"></div><aside class="drawer"><button class="p-btn x" type="button" id="drawerX">✕ Close</button><div id="right"></div></aside>':'');
+    renderSched(); renderBox('Special Ship','bxShip','addShip'); renderBox('Finishing','bxFin','addFin'); renderNotes();
+    if(P.sel){ renderRight(); $('drawerX').onclick=$('drawerBg').onclick=function(){ P.sel=null; render(); }; } }
+  Object.keys(keep).forEach(function(id){ var e=$(id); if(e) e.value=keep[id]; });
+  $('views').querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){ P.sel=null; P.view=b.dataset.v; store('pine_pm_view',P.view); render(); }; });
+  $('app').querySelectorAll('[data-open]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); if(P.byId[b.dataset.open]){ P.sel=b.dataset.open; render(); } }; });
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&P.sel&&P.view==='board'){ P.sel=null; render(); } });
+/* --- master schedule: today + tomorrow, or one day of the week --- */
+function workDay(n){ var d=today(), s=n>0?1:-1, k=Math.abs(n); while(k>0){ d.setDate(d.getDate()+s); if(d.getDay()%6) k--; } return d; }
+function dayJobs(d){ var out=[]; P.cards.forEach(function(c){ c.imps.forEach(function(im){ var s=shop(im.fields[I.start]); if(s&&dd(d,s)===0) out.push({c:c,im:im,t:s}); }); }); return out.sort(function(a,b){return a.t-b.t;}); }
+function jobHtml(j){ var x=j.im.fields, c=j.c, st, cls='';
+  if(yes(x[I.caught])){ st='Caught ✓'; cls='ok'; } else if(yes(x[I.finished])){ st='Printed ✓'; cls='ok'; } else if(yes(x[I.running])||yes(x[I.setup])) st='On press';
+  else if(dd(today(),j.t)<0){ st='Not marked printed'; cls='bad'; } else st='';
+  var what=[impLabel(x),txt(x[I.loc]),num(x[I.qty])?num(x[I.qty])+' pcs':''].filter(Boolean).join(' · ');
+  return '<button class="job'+(cls==='ok'?' is-done':'')+'" type="button" data-open="'+c.o.id+'"><span class="job-t">'+esc(fTime(j.t))+'</span><span class="job-m"><span class="job-c">#'+esc(c.num)+' '+esc(c.cust||'')+'</span><span class="job-d">'+esc(what)+'</span></span><span class="job-s '+cls+'">'+esc(st)+'</span></button>'; }
+function dayHtml(d){ var js=dayJobs(d), by={};
+  js.forEach(function(j){ var p=pressName(txt(j.im.fields[I.equip])); (by[p]=by[p]||[]).push(j); });
+  var lbl=dd(today(),d)===0?'Today':dd(today(),d)===1?'Tomorrow':DOW[d.getDay()];
+  return '<div class="day"><div class="day-h">'+lbl+' <small>'+esc(fDay(d))+' · '+plural(js.length,'print')+'</small></div>'+
+    (js.length?Object.keys(by).map(function(p){ return '<div class="press">'+esc(p)+'</div>'+by[p].map(jobHtml).join(''); }).join(''):'<div class="hint" style="padding:8px 0">Nothing scheduled.</div>')+'</div>'; }
+function renderSched(){
+  var b=$('bxSched'), h='<div class="bx-h"><h2>Master schedule</h2>';
+  if(P.day==null){ h+='<button class="p-btn" type="button" id="wk">This week ›</button></div>'+dayHtml(today())+dayHtml(today().getDay()===5?workDay(1):addD(1)); }
+  else { var d=workDay(P.day); if(P.day===0) d=today();
+    h+='<button class="p-btn" type="button" id="dPrev" aria-label="Day before">‹</button><button class="p-btn" type="button" id="dNext" aria-label="Next day">›</button><button class="p-btn" type="button" id="tt">Today &amp; tomorrow</button></div>'+dayHtml(d); }
+  b.innerHTML=h;
+  if($('wk')) $('wk').onclick=function(){ P.day=0; renderSched(); bindOpen2(b); };
+  if($('tt')) $('tt').onclick=function(){ P.day=null; renderSched(); bindOpen2(b); };
+  if($('dPrev')) $('dPrev').onclick=function(){ if(P.day>0){ P.day--; renderSched(); bindOpen2(b); } };
+  if($('dNext')) $('dNext').onclick=function(){ if(P.day<6){ P.day++; renderSched(); bindOpen2(b); } };
+  bindOpen2(b);
+}
+function bindOpen2(root){ root.querySelectorAll('[data-open]').forEach(function(x){ x.onclick=function(e){ e.stopPropagation(); P.sel=x.dataset.open; render(); }; }); }
+/* --- special ship + finishing & waiting: automatic items + hand-added --- */
+function autoItems(lst){ var out=[];
+  P.cards.forEach(function(c){ ctx(c);
+    if(lst==='Special Ship'){ if(txt(c.o.fields[O.hard])==='Hard Deadline'&&c.st!=='Partially Completed') out.push({c:c,text:'Hard deadline'+(c.due?' · ship by '+fDay(c.due):' · no ship-by date yet'),sort:c.due?+c.due:9e15}); return; }
+    var r=[];
+    c.imps.forEach(function(im){ var x=im.fields, k=impKind(x);
+      if(k==='finish'&&!yes(x[I.finished])) r.push('Finishing: '+impLabel(x)+(txt(x[I.type])?' · '+txt(x[I.type]).replace(/^Finishing\s*[-–:]?\s*/i,''):''));
+      if(k==='trim'&&!yes(x[I.trims])) r.push('Transfers / trims not in: '+impLabel(x)); });
+    c.lines.filter(isGarment).forEach(function(l){ var lf=l.fields;
+      if(!yes(lf[L.received])&&(yes(lf[L.ordered])||yes(lf[L.stock]))){ var eta=pd(lf[L.arrival]); if(eta&&eta<today()) r.push('Garments late: '+lineName(l)+(txt(lf[L.po])?' (PO '+txt(lf[L.po])+')':'')+' · expected '+fDay(eta)); }
+      if(yes(lf[L.misship])&&!yes(lf[L.misshipRes])) r.push('Mis-ship: '+lineName(l)); });
+    c.bos.filter(boOpen).forEach(function(b){ r.push('Backorder: '+boText(b)+' · '+txt(b.fields[B.status])); });
+    if(/^Delayed/.test(c.st)) r.push(c.st);
+    if(c.chk.indexOf('schedule passed')>=0) r.push('Not marked printed · was scheduled '+String(c.sub||'').replace(' · not marked printed',''));
+    r.forEach(function(t){ out.push({c:c,text:t,sort:c.due?+c.due:9e15}); }); });
+  return out.sort(function(a,b){return a.sort-b.sort;}); }
+function tickOf(lst,c,text){ return P.notes.find(function(n){ return listOf(n)===lst&&ids(n.fields[JN.order])[0]===c.o.id&&txt(n.fields[JN.note])===text; }); }
+function itemHtml(o){ var dn=o.done, c=o.c;
+  return '<div class="it'+(dn?' is-done':'')+'"><button class="tick" type="button" '+o.attr+' aria-label="'+(dn?'Not done':'Done')+'">'+(dn?'✓':'')+'</button><div class="it-m"><div class="it-t">'+esc(o.text)+'</div>'+
+    '<div class="it-x">'+(c?'<span class="p-id" data-open="'+c.o.id+'">#'+esc(c.num)+'</span><span>'+esc(c.cust||'')+'</span>':o.num?'<span class="p-id">#'+esc(o.num)+'</span>':'')+(o.meta?'<span>'+esc(o.meta)+'</span>':'')+(o.auto?'<span class="auto">automatic</span>':'')+'</div></div></div>'; }
+function renderBox(lst,id,inp){
+  var auto=autoItems(lst), keys={}, open=[], done=[];
+  auto.forEach(function(a){ var n=tickOf(lst,a.c,a.text); keys[a.c.o.id+'|'+a.text]=1; var it={c:a.c,text:a.text,auto:true,done:!!(n&&isDone(n)),attr:n?'data-tk="'+n.id+'"':'data-auto="'+a.c.o.id+'" data-text="'+esc(a.text)+'" data-list="'+lst+'"'}; (it.done?done:open).push(it); });
+  P.notes.filter(function(n){ return isTask(n)&&listOf(n)===lst&&!keys[(ids(n.fields[JN.order])[0]||'')+'|'+txt(n.fields[JN.note])]; }).forEach(function(n){
+    var oid=ids(n.fields[JN.order])[0], it={c:oid&&P.byId[oid],num:txt(n.fields[JN.num]),text:txt(n.fields[JN.note]),done:isDone(n),attr:'data-tk="'+n.id+'"',meta:n.fields[JN.fu]?dueLabel(n.fields[JN.fu]).t:''}; (it.done?done:open).push(it); });
+  var name=lst==='Special Ship'?'Special ship':'Finishing & waiting';
+  var h='<div class="bx-h"><h2>'+name+'</h2><span class="p-count">'+open.length+'</span></div>'+
+    '<div class="mini-add"><input id="'+inp+'" class="p-input" placeholder="Add… (#11307 links an order)" autocomplete="off" aria-label="Add to '+name+'"><button class="p-btn" type="button" data-add="'+inp+'">Add</button></div>'+
+    open.map(itemHtml).join('')+(!open.length?'<div class="hint" style="padding:6px 0">Nothing here right now.</div>':'')+
+    (done.length?'<button class="more" type="button" data-sd="'+lst+'">'+(P.showDoneBx[lst]?'Hide done':plural(done.length,'done item'))+'</button>'+(P.showDoneBx[lst]?done.map(itemHtml).join(''):''):'');
+  var b=$(id); b.innerHTML=h; bindBox(b,lst,inp);
+}
+function bindBox(b,lst,inp){
+  var add=async function(){ var e=$(inp), v=e.value.trim(); if(!v){ e.focus(); return; }
+    var f={}; f[JN.note]=v; f[JN.kind]='Task'; f[JN.list]=lst; f[JN.about]=lst==='Special Ship'?'Shipping':'General'; f[JN.from]='Other';
+    var m=v.match(/#(\d{4,6})\b/), c=m&&P.byNum[m[1]]; if(c) f[JN.order]=[c.o.id];
+    try{ await addNote(f); e.value=''; toast((PRACTICE?'Practice: ':'')+'Added'); render(); $(inp).focus(); }catch(err){ toast('Not saved: '+(err.message||'Airtable error')); } };
+  b.querySelector('[data-add]').onclick=add; $(inp).addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+  b.querySelectorAll('[data-tk]').forEach(function(x){ x.onclick=function(){ var n=P.notes.find(function(y){return y.id===x.dataset.tk;}); if(n) patchNote(n,doneF(!isDone(n))); }; });
+  b.querySelectorAll('[data-auto]').forEach(function(x){ x.onclick=async function(){ x.disabled=true;
+    var f={}; f[JN.note]=x.dataset.text; f[JN.kind]='Task'; f[JN.list]=x.dataset.list; f[JN.order]=[x.dataset.auto]; f[JN.about]=x.dataset.list==='Special Ship'?'Shipping':'General'; f[JN.done]=true; f[JN.doneAt]=new Date().toISOString();
+    try{ await addNote(f); render(); }catch(err){ x.disabled=false; toast('Not saved: '+(err.message||'Airtable error')); } }; });
+  b.querySelectorAll('[data-sd]').forEach(function(x){ x.onclick=function(){ P.showDoneBx[lst]=!P.showDoneBx[lst]; render(); }; });
+  bindOpen2(b);
+}
+/* --- Nicole's notes: the to-do list (List = Notes or empty) --- */
+function renderNotes(){
+  var t=iso(today()), we=iso(weekEnd()), tasks=P.notes.filter(function(n){ return isTask(n)&&listOf(n)==='Notes'; }), open=tasks.filter(function(n){return !isDone(n);}), done=tasks.filter(isDone);
+  var g={over:[],today:[],week:[],later:[],none:[]};
+  open.forEach(function(n){ var d=n.fields[JN.fu]; if(!d) g.none.push(n); else if(d<t) g.over.push(n); else if(d===t) g.today.push(n); else if(d<=we) g.week.push(n); else g.later.push(n); });
+  Object.keys(g).forEach(function(k){ g[k].sort(function(a,b){ return String(a.fields[JN.fu]||'').localeCompare(String(b.fields[JN.fu]||'')); }); });
+  var row=function(n){ var f=n.fields, oid=ids(f[JN.order])[0], dl=dueLabel(f[JN.fu]); return itemHtml({c:oid&&P.byId[oid],num:txt(f[JN.num]),text:txt(f[JN.note]),done:isDone(n),attr:'data-tk="'+n.id+'"',meta:dl&&!isDone(n)?dl.t+(dl.over?' ⚠':''):''}); };
+  var sec=function(cls,name,a){ return a.length?'<div class="grp '+cls+'">'+name+' · '+a.length+'</div>'+a.map(row).join(''):''; };
+  var h='<div class="bx-h"><h2>Notes</h2><span class="p-count">'+open.length+'</span></div>'+
+    '<div class="mini-add"><input id="addText" class="p-input" placeholder="Add a task… (#11307 links an order)" autocomplete="off" aria-label="New task"><button class="p-btn p-btn-main" type="button" id="addBtn">Add</button></div>'+
+    dueChips(P.add.due,'addDue')+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 20px">'+'<div>'+sec('over','Overdue',g.over)+sec('','Today',g.today)+'</div><div>'+sec('','This week',g.week)+sec('','Later',g.later)+sec('','No date',g.none)+'</div></div>'+
+    (!open.length?'<div class="hint">Nothing on the list.</div>':'')+
+    (done.length?'<button class="more" type="button" id="showDone">'+(P.showDone?'Hide finished':plural(done.length,'finished task'))+'</button>'+(P.showDone?done.slice(0,30).map(row).join(''):''):'');
+  var b=$('bxNotes'); b.innerHTML=h; bindChips('addDue',P.add,'due');
+  var add=async function(){ var v=$('addText').value.trim(); if(!v){ $('addText').focus(); return; }
+    var f={}; f[JN.note]=v; f[JN.kind]='Task'; f[JN.list]='Notes'; f[JN.from]='Other'; f[JN.about]='General'; if(P.add.due) f[JN.fu]=P.add.due;
+    var m=v.match(/#(\d{4,6})\b/), c=m&&P.byNum[m[1]]; if(c) f[JN.order]=[c.o.id];
+    $('addBtn').disabled=true;
+    try{ await addNote(f); $('addText').value=''; P.add.due=''; toast((PRACTICE?'Practice: ':'')+'Task added'); render(); $('addText').focus(); }
+    catch(e){ $('addBtn').disabled=false; toast('Not saved: '+(e.message||'Airtable error')); } };
+  $('addBtn').onclick=add; $('addText').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+  b.querySelectorAll('[data-tk]').forEach(function(x){ x.onclick=function(){ var n=P.notes.find(function(y){return y.id===x.dataset.tk;}); if(n) patchNote(n,doneF(!isDone(n))); }; });
+  var sd=$('showDone'); if(sd) sd.onclick=function(){ P.showDone=!P.showDone; render(); };
+  bindOpen2(b);
+}
+if(PRACTICE) $('practicePill').hidden=false;
+boot();
+setInterval(function(){ if(document.visibilityState==='visible'&&!window.pineBusy()) boot(); },5*60*1000);   // fresh every 5 minutes while open and idle
+</script>
+<script>if(window.PineUpdate&&PineUpdate.ver)document.getElementById('ver').textContent='v'+PineUpdate.ver;</script>
+</body>
+</html>
