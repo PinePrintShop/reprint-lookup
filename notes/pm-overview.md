@@ -159,3 +159,13 @@ Stephen: "the scroll is pretty long....can we make sure this is just on the one 
 - Each box keeps its title, add box and due chips at the top and scrolls its own list. Scroll positions are kept when something is ticked or added.
 - Under 1100px wide the boxes still stack, each at most 70% of the screen tall.
 - Tested on a 1440×1000 screen (mocked Airtable) with 17 notes: the page is exactly the window's height and the Notes box scrolls. No page errors.
+
+## 2026-12-10 · v7: an order pop-up from every box, with more info
+Stephen: "also can these have a pop up for more order info in them".
+- Clicking anywhere on an item in Special ship, Finishing & waiting or Notes (not only its #order tag) opens the order panel, as schedule jobs already did. Ticking still uses the box on the left.
+- The panel adds **Order info**:
+  - sales rep, ship method, pieces
+  - garments (All in · Ordered · expected … · n of m lines in · Not ordered yet), with the PO
+  - every print with its location, type and qty, and its status: Scheduled <day time> · <press> / On press now / Printed <day> / Caught <day> / Finishing · not done / Not scheduled yet / red "Was scheduled … · not marked printed"
+- The Orders tab's panel shows it too.
+- Tested (mocked Airtable, 1440×1000): clicking a Finishing & waiting item opened #11168 with its Order info. No page errors.
