@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<!-- Upscaler v2 (2026-12-15): Open (an order's Drive) works on a phone. Stephen: "Open doesn't work in mobile for the drive".
+     Cause: with no Pine key saved on that device, Open opened the ⚙ settings, and the same tap closed them again, so nothing
+     happened. Now the Drive box itself asks for the key (the same one as Mockup Maker), saves it on this device and opens the
+     order. A refused key says so there too. Nothing else changed. -->
+<!-- Upscaler v1 (2026-12-15): Mockup Maker's art upscaler as its own app for the art department. Stephen: "can we look at
+     making the upscaler a stand alone app for the art dept to be able to use" → art from the computer and from an order's
+     Drive folder ("Both work for the upscale").
+     - Art: drop a file / Choose file (PNG, JPG, WEBP, GIF, PDF, PDF-compatible AI), or type an order # to browse its Drive
+       folder (opens Client Provided when there is one) and click a file.
+     - Print width (in) sets the target: 300 dpi at that width. Shows the art's dpi now.
+     - Background: keep / drop from the edges / drop everywhere (Mockup Maker's rule, incl. the tight drop for cream on white).
+     - Inks: the colour scan (Mockup Maker's), edge shades and halos folded in (foldInks, v123/v124). Any ink can be merged
+       into another or dropped (see-through).
+     - Upscale to 300 dpi (v118/v119/v123): enlarge, soften, snap every pixel to its ink, solid stays solid, soft 2–3 px edge.
+     - Trace to vector (v124/v284): Potrace (esm-potrace-wasm 0.5.1) with Fine / Normal / Clean clean-up, inks stacked, .svg
+       in real inches.
+     - Thin-line check (under ~1 pt at print size) on the result, with Show where.
+     - Download PNG (300 dpi written in the file) / .svg; Save to the order's Drive: Seps › working files, else Seps, else
+       Proofs › working files, else Proofs, else the order folder. Practice mode: nothing is saved to Drive.
+     Not in v1: Retype the text, texture modes, Pantone names. Same Pine key as the other apps (pine_at_key) for Drive. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upscaler · Pine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800;900&display=swap">
+<link rel="stylesheet" href="pine-style-v2.css">
+<link rel="stylesheet" href="pine-office-v1.css">
+<script src="pine-update.js" data-link="upscaler.html"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+[hidden]{display:none!important}
+body{background:var(--p-cream-lt,#f7f1e7)}
+.up{display:grid;grid-template-columns:clamp(360px,27vw,440px) minmax(0,1fr);gap:16px;padding:16px;height:calc(100vh - 64px);height:calc(100dvh - 64px);box-sizing:border-box}
+.up-side{overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+.up-card{background:#fff;border:2px solid var(--p-black,#141412);border-radius:12px;padding:14px}
+.up-card h2{font:900 15px/1.1 Poppins,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 10px}
+.up-drop{border:2px dashed #8a8478;border-radius:10px;padding:16px;text-align:center;font-size:14px;color:#4a453c;cursor:pointer}
+.up-drop.is-over{border-color:#141412;background:#FFFBEA}
+.up-drop b{display:block;font-size:15px;color:#141412;margin-bottom:4px}
+.up-or{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:12px;color:#6b6457;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.up-or:before,.up-or:after{content:"";flex:1;border-top:1px solid #d9d1c2}
+.up-line{display:flex;gap:8px;align-items:center}
+.up-line .p-input{flex:1;min-width:0}
+.up-files{margin-top:10px;max-height:300px;overflow-y:auto;border:1px solid #d9d1c2;border-radius:8px}
+.up-crumbs{font-size:13px;padding:8px 10px;border-bottom:1px solid #d9d1c2;background:#faf6ee;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.up-crumbs button{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;color:#141412}
+.up-file{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee6d8;padding:8px 10px;font:14px/1.3 Helvetica,Arial,sans-serif;cursor:pointer;color:#141412}
+.up-file:hover{background:#FFFBEA}.up-file:last-child{border-bottom:0}
+.up-file .th{width:40px;height:40px;flex:0 0 40px;border-radius:6px;background:#eee6d8 center/contain no-repeat;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6b6457}
+.up-file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-file small{color:#6b6457;font-size:12px}
+.up-file[disabled]{opacity:.5;cursor:default}
+.up-meta{font-size:14px;line-height:1.45;color:#2b2822}
+.up-meta b{font-weight:700}
+.up-warn{font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;background:#FDECEA;color:#7a1712;margin-top:8px}
+.up-ok{font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;background:#eef6ea;color:#1f4d16;margin-top:8px}
+.up-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.up-chips button{min-height:36px;padding:0 12px;border:2px solid #141412;border-radius:999px;background:#fff;font:700 13px/1 Helvetica,Arial,sans-serif;cursor:pointer}
+.up-chips button.is-on{background:#141412;color:#fff}
+.up-seg{display:flex;border:2px solid #141412;border-radius:10px;overflow:hidden}
+.up-seg button{flex:1;min-height:44px;border:0;border-left:2px solid #141412;background:#fff;font:700 13px/1.1 Helvetica,Arial,sans-serif;cursor:pointer;padding:4px 6px}
+.up-seg button:first-child{border-left:0}
+.up-seg button.is-on{background:#141412;color:#fff}
+.up-inks{display:flex;flex-direction:column;gap:6px}
+.up-ink{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.up-ink .sw{width:28px;height:28px;border-radius:6px;border:1px solid rgba(0,0,0,.25)}
+.up-ink .t b{font-family:Helvetica,Arial,sans-serif}
+.up-ink .t small{display:block;color:#6b6457;font-size:12px}
+.up-ink select{min-height:36px;border:2px solid #c9c0ae;border-radius:8px;font:13px Helvetica,Arial,sans-serif;padding:0 6px;max-width:150px}
+.up-ink.is-gone .sw{opacity:.25}
+.up-acts{display:flex;flex-direction:column;gap:8px}
+.up-acts .p-btn{width:100%}
+.up-res{font-size:14px;line-height:1.45}
+.up-res .p-btn{margin-top:8px}
+.up-view{display:flex;flex-direction:column;min-width:0;background:#fff;border:2px solid #141412;border-radius:12px;overflow:hidden}
+.up-vbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:2px solid #141412}
+.up-vbar .sp{flex:1}
+.up-outs{display:flex;gap:8px;flex-wrap:wrap}.up-outs .p-btn{min-height:44px}
+.up-vsub{padding:6px 12px;border-bottom:1px solid #d9d1c2;font-size:13px;color:#6b6457;display:flex;gap:12px;align-items:center}
+.up-vsub small{font-size:13px}
+.up-stage{flex:1;overflow:auto;position:relative}
+.up-stage.bg-checker{background:repeating-conic-gradient(#e6e0d4 0% 25%,#fff 0% 50%) 0 0/24px 24px}
+.up-stage.bg-black{background:#141412}.up-stage.bg-white{background:#fff}.up-stage.bg-cream{background:#EFE2CD}
+.up-stage canvas{display:block;margin:16px auto}
+.up-stage canvas.px{image-rendering:pixelated}
+.up-empty{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;color:#6b6457;font-size:15px;padding:24px}
+.up-empty b{display:block;font:900 22px/1.1 Poppins,Helvetica,sans-serif;color:#141412;text-transform:uppercase;margin-bottom:8px}
+.up-busy{position:absolute;inset:0;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font:700 16px Helvetica,Arial,sans-serif}
+.up-thin img{max-width:100%;border-radius:8px;margin-top:8px;display:block}
+.hint{font-size:12px;color:#6b6457;margin:6px 0 0}
+@media (max-width:900px){ .up{grid-template-columns:1fr;height:auto}.up-view{min-height:70vh} }
+</style>
+</head>
+<body class="p-app p-off">
+<header class="p-bar p-off-bar">
+  <span class="p-mark"><span class="p-logo" aria-hidden="true"></span></span>
+  <span class="p-bar-app">Upscaler</span><span class="p-bar-ver" id="ver">v2</span>
+  <span class="p-tag p-tag-wait" id="practicePill" hidden>Practice</span>
+  <div class="p-bar-sp">
+    <button class="p-barbtn" id="refreshBtn" type="button" title="Check for a new version">&#8635; <span class="p-barbtn-word">Refresh</span></button>
+    <button class="p-barbtn p-barbtn-icon" id="gearBtn" type="button" aria-label="Settings" aria-expanded="false" title="Settings">&#9881;</button>
+  </div>
+  <div class="p-menu" id="gear" role="dialog" aria-label="Settings" hidden>
+    <div class="p-menu-row"><div class="p-menu-label">Pine key (for Drive)</div>
+      <div class="p-menu-line"><input id="tokIn" class="p-input" type="password" placeholder="pat…" autocomplete="off" aria-label="Pine key"><button class="p-btn p-btn-dark" id="tokSave" type="button">Save</button></div>
+      <p id="tokHint" class="hint"></p></div>
+    <div class="p-menu-row"><div class="p-menu-label">Practice mode</div>
+      <div class="p-menu-line"><span id="practiceHint" class="hint" style="flex:1;margin:0"></span><button class="p-btn" id="practiceBtn" type="button"></button></div></div>
+  </div>
+</header>
+<main class="up">
+  <aside class="up-side">
+    <section class="up-card">
+      <h2>1 · Art</h2>
+      <div class="up-drop" id="drop" tabindex="0" role="button" aria-label="Choose an art file"><b>Drop art here</b>or click to choose a file · PNG, JPG, PDF, AI</div>
+      <input type="file" id="fileIn" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.ai,image/*,application/pdf" hidden>
+      <div class="up-or">or from an order's Drive</div>
+      <div class="up-line"><input class="p-input" id="ordIn" inputmode="numeric" placeholder="Order #, e.g. 11296" aria-label="Order number"><button class="p-btn p-btn-dark" id="ordGo" type="button">Open</button></div>
+      <div id="drv"></div>
+    </section>
+    <section class="up-card" id="cSize" hidden>
+      <h2>2 · Print size</h2>
+      <div class="up-line"><label class="p-label" for="wIn" style="white-space:nowrap">Width</label><input class="p-input" id="wIn" inputmode="decimal" style="max-width:110px"><span>inches</span></div>
+      <div class="up-chips" id="wChips"></div>
+      <div class="up-meta" id="meta" style="margin-top:10px"></div>
+    </section>
+    <section class="up-card" id="cBg" hidden>
+      <h2>3 · Background</h2>
+      <div class="up-seg" id="bgSeg"><button data-bg="keep" type="button">Keep it</button><button data-bg="edges" type="button">Drop from the edges</button><button data-bg="all" type="button">Drop everywhere</button></div>
+      <p class="hint">"From the edges" keeps the same colour inside the art (a white fill inside a black outline). "Everywhere" takes every pixel of that colour.</p>
+    </section>
+    <section class="up-card" id="cInks" hidden>
+      <h2>4 · Inks</h2>
+      <div id="inks"></div>
+    </section>
+    <section class="up-card" id="cGo" hidden>
+      <h2>5 · Clean it up</h2>
+      <div class="up-acts">
+        <button class="p-btn p-btn-main p-btn-lg" id="upBtn" type="button">Upscale to 300 dpi</button>
+        <button class="p-btn" id="trBtn" type="button">Trace to vector</button>
+        <div class="up-seg" id="trSeg" hidden><button data-lv="fine" type="button">Fine</button><button data-lv="normal" type="button">Normal</button><button data-lv="clean" type="button">Clean</button></div>
+      </div>
+      <div class="up-res" id="res"></div>
+    </section>
+  </aside>
+  <section class="up-view">
+    <div class="up-vbar">
+      <div class="up-seg" id="vSeg" style="min-width:220px"><button data-v="before" type="button">Before</button><button data-v="after" type="button">After</button></div>
+      <div class="up-seg" id="zSeg" style="min-width:180px"><button data-z="fit" type="button">Fit</button><button data-z="1" type="button">Actual size</button></div>
+      <div class="up-seg" id="bSeg" style="min-width:240px"><button data-b="checker" type="button" title="See-through">&#9638;</button><button data-b="white" type="button">White</button><button data-b="black" type="button">Black</button><button data-b="cream" type="button">Cream</button></div>
+      <span class="sp"></span><span id="outs" class="up-outs"></span>
+    </div>
+    <div class="up-vsub"><small id="vInfo"></small>
+    </div>
+    <div class="up-stage bg-checker" id="stage"><div class="up-empty"><div><b>Upscaler</b>Drop low-res art on the left, or open an order's Drive folder.<br>Flat spot-colour art comes out clean at 300 dpi, or as a vector .svg.</div></div></div>
+  </section>
+</main>
+<div class="p-toast" id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store=(k,v)=>{ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } };
+let PRACTICE=/[?&]practice=1/.test(location.search);
+const PROXY='https://pine-workers.stephen-dab.workers.dev/proxy';
+const token=()=>store('pine_at_key')||'';
+let toastT; function toast(m,bad){ const t=$('toast'); t.textContent=m; t.hidden=false; t.style.background=bad?'#7a1712':''; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,Math.max(3600,Math.min(9000,m.length*60))); }
+const tick=()=>new Promise(r=>setTimeout(r,30));
+
+/* ===== colour maths (Mockup Maker) ===== */
+const LIN=new Float32Array(256); for(let i=0;i<256;i++){ const c=i/255; LIN[i]=c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4); }
+function labOf(r,g,b){ const R=LIN[r],G=LIN[g],B=LIN[b]; let x=(R*0.4124+G*0.3576+B*0.1805)/0.95047, y=R*0.2126+G*0.7152+B*0.0722, z=(R*0.0193+G*0.1192+B*0.9505)/1.08883; const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116; x=f(x); y=f(y); z=f(z); return [116*y-16,500*(x-y),200*(y-z)]; }
+const dist2=(a,b)=>{const d0=a[0]-b[0],d1=a[1]-b[1],d2=a[2]-b[2];return d0*d0+d1*d1+d2*d2;};
+const rgbHex=c=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const cv=(W,H)=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
+
+/* ===== state ===== */
+const S={name:'',src:null,srcDpi:0,widthIn:0,bg:'keep',canvas:null,scan:null,auto:null,merge:{},drop:{},res:null,view:'before',zoom:'fit',back:'checker',busy:'',order:null,lv:'normal'};
+window.pineBusy=()=>!!S.busy||!!S.src;
+
+/* ===== loading art ===== */
+const MAX_PX=50e6;
+async function loadBlob(blob,name,order){
+  S.busy='Opening '+name+'…'; paint();
+  try{
+    const ext=(String(name).match(/\.([a-z0-9]+)$/i)||[])[1]||'', isPdf=/^(pdf|ai)$/i.test(ext)||blob.type==='application/pdf';
+    let src, dpi=0, note='';
+    if(isPdf){ if(!window.pdfjsLib) throw new Error('the PDF reader did not load — check the connection and Refresh');
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise, pg=await doc.getPage(1), v1=pg.getViewport({scale:1});
+      let sc=300/72; const px=v1.width*v1.height*sc*sc; if(px>25e6) sc*=Math.sqrt(25e6/px);
+      const vp=pg.getViewport({scale:sc}); src=cv(Math.round(vp.width),Math.round(vp.height));
+      await pg.render({canvasContext:src.getContext('2d'),viewport:vp,background:'rgba(0,0,0,0)'}).promise;
+      S.pageIn=v1.width/72; dpi=Math.round(src.width/S.pageIn); note='pdf';
+    } else {
+      const bmp=await createImageBitmap(blob); let W=bmp.width, H=bmp.height; const k=W*H>MAX_PX?Math.sqrt(MAX_PX/(W*H)):1;
+      src=cv(Math.round(W*k),Math.round(H*k)); const x=src.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(bmp,0,0,src.width,src.height);
+      if(/png/i.test(ext)||blob.type==='image/png') dpi=pngDpi(new Uint8Array(await blob.slice(0,4096).arrayBuffer()));
+      if(k<1) note='shrunk';
+    }
+    // a solid (not see-through) corner is almost always a background that isn't printed: start with it dropped from the edges
+    const cn=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,1,1).data[3];
+    Object.assign(S,{name,src,srcDpi:dpi,kind:note,order:order||null,res:null,merge:{},drop:{},bg:cn>=250?'edges':'keep',view:'before',zoom:'fit'});
+    // a starting width: the file's own dpi when it says one (not 72/96 screen dpi), else 12″ (a full front)
+    const w=dpi>=100&&dpi<=1200&&note!=='pdf'?src.width/dpi:note==='pdf'?S.pageIn:12;
+    S.widthIn=Math.round(w*100)/100;
+    rebuild();
+  }catch(e){ console.error(e); S.busy=''; paint(); toast('Could not open '+name+': '+e.message,true); }
+}
+function pngDpi(b){ try{ let i=8; while(i+8<b.length){ const len=(b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3])>>>0, type=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
+    if(type==='pHYs'){ const x=(b[i+8]<<24|b[i+9]<<16|b[i+10]<<8|b[i+11])>>>0; return b[i+16]===1?Math.round(x*0.0254):0; } if(type==='IDAT') break; i+=12+len; } }catch(e){} return 0; }
+
+/* ===== background drop (Mockup Maker buildArt, v163 / v278) ===== */
+function applyBg(src,mode){
+  const W=src.width,H=src.height, c=cv(W,H), x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(src,0,0);
+  if(mode==='keep') return c;
+  const img=x.getImageData(0,0,W,H), d=img.data, bl=labOf(d[0],d[1],d[2]);
+  if(d[3]<128) return c;   // the corner is already see-through: nothing to drop
+  const near=(i,t)=>d[i*4+3]>0&&dist2(labOf(d[i*4],d[i*4+1],d[i*4+2]),bl)<t;
+  if(mode==='all'){ for(let i=0;i<W*H;i++) if(near(i,64)) d[i*4+3]=0; }
+  else { const seen=new Uint8Array(W*H), bgm=new Uint8Array(W*H), st=[]; for(let i=0;i<W;i++){ st.push(i,(H-1)*W+i); } for(let i=0;i<H;i++){ st.push(i*W,i*W+W-1); }
+    const de2=new Float32Array(W*H); for(let i=0;i<W*H;i++) de2[i]=d[i*4+3]>0?dist2(labOf(d[i*4],d[i*4+1],d[i*4+2]),bl):1e9;
+    let plat=0; for(let y=1;y<H-1;y++) for(let xx=1;xx<W-1;xx++){ const i=y*W+xx, v=de2[i]; if(v<36||v>=256) continue; const b2=u=>de2[u]>=36&&de2[u]<256; if(b2(i-1)&&b2(i+1)&&b2(i-W)&&b2(i+W)) plat++; }
+    const tight=plat>W*H*0.002, tol=tight?25:196;   // a light ink close to the background (cream on white): a tight drop
+    while(st.length){ const i=st.pop(); if(seen[i]) continue; seen[i]=1; if(!(de2[i]<tol)) continue; bgm[i]=1; const xx=i%W; if(xx>0) st.push(i-1); if(xx<W-1) st.push(i+1); if(i>=W) st.push(i-W); if(i<W*(H-1)) st.push(i+W); }
+    for(let i=0;i<W*H;i++) if(bgm[i]) d[i*4+3]=0;
+    if(tight) for(let i=0;i<W*H;i++){ if(bgm[i]||!(de2[i]<196)) continue; const xx=i%W; if((xx>0&&bgm[i-1])||(xx<W-1&&bgm[i+1])||(i>=W&&bgm[i-W])||(i<W*(H-1)&&bgm[i+W])) d[i*4+3]=Math.min(d[i*4+3],Math.max(1,Math.min(255,Math.round(255*Math.sqrt(de2[i])/14)))); }
+  }
+  x.putImageData(img,0,0); return c;
+}
+
+/* ===== the colour scan (Mockup Maker scanColours0, without ink names) ===== */
+function scanColours(c){
+  const s=Math.min(1,Math.sqrt(250000/(c.width*c.height))), W=Math.max(1,Math.round(c.width*s)), H=Math.max(1,Math.round(c.height*s));
+  const t=cv(W,H), x=t.getContext('2d',{willReadFrequently:true}); x.imageSmoothingEnabled=false; x.drawImage(c,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data, bins=new Map(); let solid=0;
+  for(let i=0;i<d.length;i+=4){ if(d[i+3]<200) continue; solid++; const k=(d[i]>>3)<<10|(d[i+1]>>3)<<5|(d[i+2]>>3); bins.set(k,(bins.get(k)||0)+1); }
+  if(!solid) return {inks:[],solid:0};
+  const arr=[...bins].sort((p,q)=>q[1]-p[1]).map(([k,n])=>{ const r=((k>>10)&31)*8+4,g=((k>>5)&31)*8+4,b=(k&31)*8+4; return {lab:labOf(r,g,b),rgb:[r,g,b],n,k}; });
+  let cl=[]; for(const b of arr){ if(cl.length>=24) break; if(b.n<solid*0.002) break; if(!cl.some(c0=>dist2(c0.lab,b.lab)<14*14)) cl.push({lab:b.lab.slice(),rgb:b.rgb.slice(),n:0}); }
+  let far=0;
+  for(let pass=0;pass<3;pass++){ const acc=cl.map(()=>({l:[0,0,0],r:[0,0,0],n:0})); far=0;
+    for(const b of arr){ let bi=0,bd=1e9; for(let j=0;j<cl.length;j++){ const dd=dist2(cl[j].lab,b.lab); if(dd<bd){ bd=dd; bi=j; } } if(bd>18*18) far+=b.n;
+      const A=acc[bi]; A.n+=b.n; for(let q=0;q<3;q++){ A.l[q]+=b.lab[q]*b.n; A.r[q]+=b.rgb[q]*b.n; } }
+    cl=cl.map((c0,j)=>acc[j].n?{lab:acc[j].l.map(v=>v/acc[j].n),rgb:acc[j].r.map(v=>v/acc[j].n),n:acc[j].n}:null).filter(Boolean); }
+  cl.sort((p,q)=>q.n-p.n);
+  const between=c0=>cl.some(A=>A!==c0&&A.n>c0.n*4&&cl.some(B=>B!==c0&&B!==A&&B.n>c0.n*4&&Math.sqrt(dist2(A.lab,c0.lab))+Math.sqrt(dist2(c0.lab,B.lab))<Math.sqrt(dist2(A.lab,B.lab))*1.15));
+  let IR=null; const inner=c0=>{ if(!IR){ const ki=new Map(); for(const b of arr){ let bi=0,bd=1e9; for(let j=0;j<cl.length;j++){ const dd=dist2(cl[j].lab,b.lab); if(dd<bd){ bd=dd; bi=j; } } ki.set(b.k,bi); }
+      const L=new Int16Array(W*H).fill(-1); for(let p=0,i=0;p<W*H;p++,i+=4){ if(d[i+3]>=200) L[p]=ki.get((d[i]>>3)<<10|(d[i+1]>>3)<<5|(d[i+2]>>3)); }
+      const tot=new Array(cl.length).fill(0), inn=new Array(cl.length).fill(0);
+      for(let y=1;y<H-1;y++) for(let x0=1;x0<W-1;x0++){ const p=y*W+x0, j=L[p]; if(j<0) continue; tot[j]++; if(L[p-1]===j&&L[p+1]===j&&L[p-W]===j&&L[p+W]===j) inn[j]++; }
+      IR=cl.map((c1,j)=>tot[j]?inn[j]/tot[j]:0); }
+    return IR[cl.indexOf(c0)]; };
+  const inks=cl.filter(c0=>(c0.n>=solid*0.01||(c0.n>=solid*0.004&&inner(c0)>=0.5))&&!(c0.n<solid*0.06&&between(c0)&&inner(c0)<0.35)).slice(0,12).map(c0=>({rgb:c0.rgb,lab:c0.lab,hex:rgbHex(c0.rgb),pct:c0.n/solid*100}));
+  const total=inks.reduce((t0,i)=>t0+i.pct,0); inks.forEach(i=>i.pct=i.pct*100/total);
+  let pr=0,soft=0; for(let y=0;y<H;y+=2) for(let xx=0;xx<W-1;xx+=2){ const i=(y*W+xx)*4; if(d[i+3]<200||d[i+7]<200) continue; pr++; const df=Math.abs(d[i]-d[i+4])+Math.abs(d[i+1]-d[i+5])+Math.abs(d[i+2]-d[i+6]); if(df>=4&&df<=60) soft++; }
+  return {inks,solid,photo:pr>1500&&soft/pr>0.12,blended:far/solid>0.12||cl.length>=16};
+}
+/* shades and edge halos fold into their main ink (Mockup Maker v123 / v124) */
+function foldInks(SI,c){ const tgt=SI.map((k,j)=>{ let best=j;
+  SI.forEach((m,i)=>{ if(i===j||m.pct<k.pct*2||k.pct>=25) return; const dL=Math.abs(m.lab[0]-k.lab[0]), dC=Math.hypot(m.lab[1]-k.lab[1],m.lab[2]-k.lab[2]);
+    if(dL<=30&&dC<8&&(best===j||m.pct>SI[best].pct)) best=i; }); return best; });
+  if(!c||SI.length<2) return tgt;
+  try{ const f=Math.min(1,Math.sqrt(4e6/(c.width*c.height))), W=Math.max(1,Math.round(c.width*f)), H=Math.max(1,Math.round(c.height*f));
+    const t=cv(W,H), tx=t.getContext('2d',{willReadFrequently:true}); tx.drawImage(c,0,0,W,H);
+    const d=tx.getImageData(0,0,W,H).data, n=W*H, q=SI.map(i=>i.rgb), id=new Int8Array(n).fill(-1);
+    for(let p=0,i=0;p<n;p++,i+=4){ if(d[i+3]<128) continue; let bi=0,bd=1e9; for(let j=0;j<q.length;j++){ const cc=q[j], dd=(d[i]-cc[0])**2+(d[i+1]-cc[1])**2+(d[i+2]-cc[2])**2; if(dd<bd){ bd=dd; bi=j; } } id[p]=bi; }
+    const tot=new Float64Array(SI.length), edge=new Float64Array(SI.length), nb=SI.map(()=>new Float64Array(SI.length));
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const p=y*W+x, j=id[p]; if(j<0) continue; tot[j]++; let e=0;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]]){ const xx=x+dx, yy=y+dy; const o=xx<0||yy<0||xx>=W||yy>=H?-1:id[yy*W+xx]; if(o!==j){ e=1; if(o>=0) nb[j][o]++; } }
+      if(e) edge[j]++; }
+    SI.forEach((k,j)=>{ if(tgt[j]!==j||k.pct>=10||!tot[j]||edge[j]/tot[j]<0.8) return; let bi=-1,bv=0;
+      nb[j].forEach((v,i)=>{ if(i!==j&&v>bv&&SI[i].pct>k.pct*2){ bv=v; bi=i; } }); if(bi<0) return;
+      const m=SI[bi], dC=Math.hypot(m.lab[1]-k.lab[1],m.lab[2]-k.lab[2]), dL=Math.abs(m.lab[0]-k.lab[0]);
+      if(dC<14&&dL<=60) tgt[j]=tgt[bi]; }); }
+  catch(e){ console.warn('fold',e); }
+  return tgt; }
+/* where each scanned ink ends up: the automatic fold, then the art department's own merges; -1 = dropped (see-through) */
+function inkTargets(){ const SI=S.scan.inks; return SI.map((k,j)=>{ let t=S.merge[j]!=null?S.merge[j]:S.auto[j], n=0;
+  while(n++<20){ const nx=S.merge[t]!=null?S.merge[t]:S.auto[t]; if(nx===t) break; t=nx; } return S.drop[t]?-1:t; }); }
+
+function rebuild(){ S.busy='Reading the inks…'; paint();
+  setTimeout(()=>{ try{ S.canvas=applyBg(S.src,S.bg); S.scan=scanColours(S.canvas); S.auto=foldInks(S.scan.inks,S.canvas); S.merge={}; S.drop={}; S.res=null; }
+    catch(e){ console.error(e); toast('Could not read the art: '+e.message,true); }
+    S.busy=''; paint(); },20); }
+const curDpi=()=>S.canvas&&S.widthIn>0?Math.round(S.canvas.width/S.widthIn):0;
+function targetW(){ let tW=Math.round(S.widthIn*300); const c=S.canvas, fit=Math.sqrt(50e6/(tW*tW*c.height/c.width)); if(fit<1) tW=Math.floor(tW*fit); return tW; }
+
+/* ===== Upscale (Mockup Maker v118 / v119 / v123) ===== */
+async function upscale(){ if(!S.canvas||!(S.widthIn>0)||!S.scan) return;
+  const src=S.canvas, tW=targetW(), k=tW/src.width;
+  if(k<=1.05){ toast('This art is already about 300 dpi at '+S.widthIn+'″ — no upscale needed. Trace to vector still cleans the edges.'); return; }
+  S.busy='Upscaling to 300 dpi…'; paint(); await tick();
+  try{ const t0=performance.now(), W=tW, H=Math.round(src.height*k), up=cv(W,H), ux=up.getContext('2d',{willReadFrequently:true});
+    if(!ux) throw new Error('the browser ran out of room for art this big');
+    const sm=cv(W,H), sx=sm.getContext('2d',{willReadFrequently:true}); sx.imageSmoothingQuality='high'; sx.drawImage(src,0,0,W,H);
+    ux.filter=`blur(${Math.max(1,k*0.6).toFixed(2)}px)`; ux.drawImage(sm,0,0); ux.filter='none';
+    const SI=S.scan.inks, tgt=inkTargets(), q=SI.map(i=>i.rgb), n=q.length, id=ux.getImageData(0,0,W,H), d=id.data, s0=sx.getImageData(0,0,W,H).data;
+    for(let i=0;i<d.length;i+=4){ const keep=s0[i+3]>=170, al=keep?255:Math.max(0,Math.min(255,Math.round((d[i+3]-104)*255/48)));
+      if(!al){ d[i]=d[i+1]=d[i+2]=d[i+3]=0; continue; }
+      const c=keep&&d[i+3]<128?s0:d; let bi=0,bd=1e9;
+      for(let j=0;j<n;j++){ const t=q[j], dd=(c[i]-t[0])**2+(c[i+1]-t[1])**2+(c[i+2]-t[2])**2; if(dd<bd){ bd=dd; bi=j; } }
+      const to=tgt[bi]; if(to<0){ d[i]=d[i+1]=d[i+2]=d[i+3]=0; continue; }
+      const o=q[to]; d[i]=o[0]; d[i+1]=o[1]; d[i+2]=o[2]; d[i+3]=al; }
+    ux.putImageData(id,0,0); sm.width=sm.height=0;
+    S.res={kind:'up',canvas:up,dpi:Math.round(W/S.widthIn),from:curDpi(),inks:new Set(tgt.filter(t=>t>=0)).size,ms:Math.round(performance.now()-t0),thin:thinSpots(up),capped:W<Math.round(S.widthIn*300),saved:''};
+    S.view='after'; toast(`Upscaled from ~${S.res.from} dpi to ${S.res.dpi} dpi — check the edges before seps`);
+  }catch(e){ console.error(e); toast('Could not upscale it: '+e.message,true); }
+  S.busy=''; paint(); }
+
+/* ===== Trace to vector (Mockup Maker v124 / v284) ===== */
+const TR_CLEAN={fine:{label:'Fine',mm2:0.05,sliver:false,tol:0.02,alpha:0.9},normal:{label:'Normal',mm2:0.15,sliver:true,tol:0.04,alpha:1},clean:{label:'Clean',mm2:0.4,sliver:true,tol:0.08,alpha:1.15}};
+const TR_KEEP_MM=0.8, TR_KEEP_THICK=0.28;
+let POTRACE=null;
+const loadPotrace=()=>POTRACE||(POTRACE=import('https://cdn.jsdelivr.net/npm/esm-potrace-wasm@0.5.1/dist/index.js').then(async m=>{ await m.init(); return m; }).catch(e=>{ POTRACE=null; throw new Error('the tracer did not load ('+e.message+')'); }));
+const trTick=()=>new Promise(r=>setTimeout(r,0));
+function trLabels(src,W,H,q,tgt,blur){ const n=W*H;
+  const sm=cv(W,H), sx=sm.getContext('2d',{willReadFrequently:true}); sx.imageSmoothingQuality='high'; sx.drawImage(src,0,0,W,H);
+  let d=null; const s0=sx.getImageData(0,0,W,H).data;
+  if(blur){ const bl=cv(W,H), bx=bl.getContext('2d',{willReadFrequently:true}); bx.filter=`blur(${blur.toFixed(2)}px)`; bx.drawImage(sm,0,0); bx.filter='none'; d=bx.getImageData(0,0,W,H).data; bl.width=bl.height=0; } else d=s0;
+  sm.width=sm.height=0;
+  const lab=new Int8Array(n).fill(-1), memo=new Int16Array(1<<18).fill(-2), nq=q.length;
+  for(let p=0,i=0;p<n;p++,i+=4){ const keep=s0[i+3]>=170; if(!keep&&d[i+3]<128) continue; const c=keep&&d[i+3]<128?s0:d;
+    const key=((c[i]>>2)<<12)|((c[i+1]>>2)<<6)|(c[i+2]>>2); let L=memo[key];
+    if(L===-2){ const r=(c[i]&252)+2, g=(c[i+1]&252)+2, b=(c[i+2]&252)+2; let bi=0,bd=1e9; for(let j=0;j<nq;j++){ const t=q[j], dd=(r-t[0])**2+(g-t[1])**2+(b-t[2])**2; if(dd<bd){ bd=dd; bi=j; } } L=memo[key]=tgt[bi]; }
+    lab[p]=L; if(c===s0&&d!==s0){ d[i]=s0[i]; d[i+1]=s0[i+1]; d[i+2]=s0[i+2]; } }
+  return {lab,col:d}; }
+function trSlivers(lab,W,H,col,q){ const n=W*H, e=new Uint8Array(n); let moved=0;
+  for(let y=1;y<H-1;y++) for(let x=1,p=y*W+1;x<W-1;x++,p++){ const L=lab[p]; if(L<0) continue;
+    if(lab[p-1]===L&&lab[p+1]===L&&lab[p-W]===L&&lab[p+W]===L&&lab[p-W-1]===L&&lab[p-W+1]===L&&lab[p+W-1]===L&&lab[p+W+1]===L) e[p]=1; }
+  const to=new Int8Array(n).fill(-2);
+  for(let y=2;y<H-2;y++) for(let x=2,p=y*W+2;x<W-2;x++,p++){ const L=lab[p]; if(L<0||e[p]) continue;
+    if(e[p-1]||e[p+1]||e[p-W]||e[p+W]||e[p-W-1]||e[p-W+1]||e[p+W-1]||e[p+W+1]) continue;
+    const nb=[]; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const o=lab[p+dy*W+dx]; if(o>=0&&o!==L&&!nb.includes(o)) nb.push(o); }
+    if(!nb.length) continue;
+    const i=p*4, r=col[i], g=col[i+1], b=col[i+2], cL=q[L], dL=(r-cL[0])**2+(g-cL[1])**2+(b-cL[2])**2;
+    let best=-1, bs=dL;
+    for(let u=0;u<nb.length;u++) for(let v=u;v<nb.length;v++){ const A=q[nb[u]], B=q[nb[v]], ex=B[0]-A[0], ey=B[1]-A[1], ez=B[2]-A[2], LL=ex*ex+ey*ey+ez*ez;
+      let t=LL?((r-A[0])*ex+(g-A[1])*ey+(b-A[2])*ez)/LL:0; t=t<0?0:t>1?1:t; const dd=(r-A[0]-t*ex)**2+(g-A[1]-t*ey)**2+(b-A[2]-t*ez)**2;
+      if(dd<bs){ bs=dd; best=t<0.5?nb[u]:nb[v]; } }
+    if(best>=0&&bs<dL*0.8) to[p]=best; }
+  for(let p=0;p<n;p++) if(to[p]>=-1){ lab[p]=to[p]; moved++; }
+  return moved; }
+function trSpecks(lab,W,H,minA,keepL,keepT){ const n=W*H, seen=new Uint8Array(n), st=new Int32Array(n), comp=new Int32Array(Math.max(16,Math.ceil(minA)+16)), nbc=new Int32Array(130);
+  let specks=0, holes=0;
+  for(let s=0;s<n;s++){ if(seen[s]) continue; const L=lab[s]; let top=0, cnt=0, big=false; st[top++]=s; seen[s]=1;
+    let x0=W,y0=H,x1=-1,y1=-1; nbc.fill(0);
+    while(top){ const p=st[--top], x=p%W, y=(p-x)/W; cnt++;
+      if(!big){ if(cnt<=comp.length) comp[cnt-1]=p; if(cnt>minA) big=true; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      let o;
+      if(x>0){ o=p-1; if(lab[o]===L){ if(!seen[o]){ seen[o]=1; st[top++]=o; } } else if(!big) nbc[lab[o]+1]++; }
+      if(x<W-1){ o=p+1; if(lab[o]===L){ if(!seen[o]){ seen[o]=1; st[top++]=o; } } else if(!big) nbc[lab[o]+1]++; }
+      if(y>0){ o=p-W; if(lab[o]===L){ if(!seen[o]){ seen[o]=1; st[top++]=o; } } else if(!big) nbc[lab[o]+1]++; }
+      if(y<H-1){ o=p+W; if(lab[o]===L){ if(!seen[o]){ seen[o]=1; st[top++]=o; } } else if(!big) nbc[lab[o]+1]++; } }
+    if(big||cnt>=minA) continue;
+    const len=Math.max(x1-x0+1,y1-y0+1); if(L>=0&&len>=keepL&&cnt/len>=keepT) continue;
+    let to=-2, bv=0; for(let k=0;k<130;k++) if(nbc[k]>bv){ bv=nbc[k]; to=k-1; } if(to<-1) continue;
+    for(let k=0;k<cnt;k++) lab[comp[k]]=to; if(L<0) holes++; else specks++; }
+  return {specks,holes}; }
+async function trStack(pot,lab,W,H,order,o){ const n=W*H, rank=new Int16Array(128).fill(-1); order.forEach((g,i)=>rank[g]=i);
+  const own=new Int32Array(order.length); for(let p=0;p<n;p++){ const L=lab[p]; if(L>=0&&rank[L]>=0) own[rank[L]]++; }
+  const mk=new ImageData(W,H), md=mk.data, out=[];
+  for(let i=0;i<order.length;i++){ if(!own[i]) continue;
+    for(let p=0,j=0;p<n;p++,j+=4){ const L=lab[p], on=L>=0&&rank[L]>=i; const v=on?0:255; md[j]=md[j+1]=md[j+2]=v; md[j+3]=255; }
+    await trTick();
+    const paths=await pot.potrace(mk,{turdsize:o.turd,turnpolicy:4,alphamax:o.alpha,opticurve:1,opttolerance:o.tol,pathonly:true,extractcolors:false,posterizelevel:2,posterizationalgorithm:0});
+    if(paths&&paths.length) out.push({g:order[i],d:paths.join(' '),own:own[i]}); }
+  return out; }
+function trSvg(layers,W,H,wIn,hIn){ const used=new Set(), nid=s=>{ let id=String(s||'ink').replace(/[^A-Za-z0-9_.-]+/g,'-').replace(/^[^A-Za-z_]+/,m=>'ink-'+m)||'ink'; let k=id, i=2; while(used.has(k)) k=id+'-'+(i++); used.add(k); return k; };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${+wIn.toFixed(3)}in" height="${+hIn.toFixed(3)}in" viewBox="0 0 ${W*10} ${H*10}"><g transform="translate(0,${H*10}) scale(1,-1)">`
+    +layers.map(l=>`<g id="${nid(l.hex)}" fill="${l.hex}"><path d="${l.d}"/></g>`).join('')+'</g></svg>'; }
+async function trace(level){ if(!S.canvas||!(S.widthIn>0)||!S.scan) return; level=TR_CLEAN[level]?level:'normal'; S.lv=level;
+  S.busy='Tracing to vector ('+TR_CLEAN[level].label+')…'; paint(); await tick();
+  try{ const t0=performance.now(), pot=await loadPotrace(), src=S.canvas, C=TR_CLEAN[level], tW=targetW();
+    const k=Math.min(4,Math.max(1,tW/src.width),Math.sqrt(16e6/(src.width*src.height))), W=Math.round(src.width*k), H=Math.round(src.height*k);
+    const SI=S.scan.inks, tgt=inkTargets(), q=SI.map(i=>i.rgb);
+    const {lab,col}=trLabels(src,W,H,q,tgt,Math.max(0.6,k*0.6)); await trTick();
+    const pxmm=W/(S.widthIn*25.4);
+    const slv=C.sliver?trSlivers(lab,W,H,col,q):0; await trTick();
+    const sp=trSpecks(lab,W,H,C.mm2*pxmm*pxmm,TR_KEEP_MM*pxmm,TR_KEEP_THICK*pxmm);
+    const area=new Float64Array(SI.length); for(let p=0;p<lab.length;p++) if(lab[p]>=0) area[lab[p]]++;
+    const gs=[...new Set(tgt)].filter(g=>g>=0&&area[g]>0);
+    const order=gs.slice().sort((x,y)=>area[y]*(SI[y].lab[0]<35?1e-9:1)-area[x]*(SI[x].lab[0]<35?1e-9:1));   // biggest at the bottom, dark outlines on top
+    const layers=await trStack(pot,lab,W,H,order,{turd:Math.max(2,Math.round(C.mm2*pxmm*pxmm)),alpha:C.alpha,tol:Math.max(0.2,C.tol*pxmm)});
+    const tH=Math.round(H*tW/W), sc=tW/W, out=cv(tW,tH), ox=out.getContext('2d');
+    layers.forEach(l=>{ l.hex=rgbHex(SI[l.g].rgb.map(Math.round)); ox.setTransform(sc*0.1,0,0,-sc*0.1,0,H*sc); ox.fillStyle=l.hex; ox.fill(new Path2D(l.d)); ox.setTransform(1,0,0,1,0,0); });
+    const svg=trSvg(layers,W,H,S.widthIn,S.widthIn*tH/tW);
+    S.res={kind:'trace',canvas:out,svg,level,dpi:Math.round(tW/S.widthIn),from:curDpi(),inks:layers.length,specks:sp.specks+sp.holes,slivers:slv,ms:Math.round(performance.now()-t0),thin:thinSpots(out),capped:tW<Math.round(S.widthIn*300),saved:''};
+    S.view='after'; toast(`Traced to vector — ${C.label} clean-up, ${layers.length} ink${layers.length===1?'':'s'}`);
+  }catch(e){ console.error(e); toast('Could not trace it: '+e.message,true); }
+  S.busy=''; paint(); }
+
+/* ===== thin lines under ~1 pt at print size (Mockup Maker v124) — the result is 300 dpi ===== */
+function thinSpots(c){ try{ let src=c; const n0=c.width*c.height, f=n0>20e6?Math.sqrt(20e6/n0):1;
+    if(f<1){ src=cv(Math.round(c.width*f),Math.round(c.height*f)); src.getContext('2d').drawImage(c,0,0,src.width,src.height); }
+    const W=src.width, H=src.height, n=W*H, d=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data, dpi=300*f, r=Math.max(1,Math.round(dpi/72/2));
+    const m=new Uint8Array(n); for(let i=0;i<n;i++) m[i]=d[i*4+3]>=128?1:0;
+    const pass=(a,isMin,horiz)=>{ const o=new Uint8Array(n); for(let y=0;y<H;y++) for(let x=0;x<W;x++){ let v=isMin?1:0;
+        for(let q=-r;q<=r;q++){ const xx=horiz?x+q:x, yy=horiz?y:y+q; const t=xx<0||yy<0||xx>=W||yy>=H?0:a[yy*W+xx]; if(isMin?!t:t){ v=isMin?0:1; break; } } o[y*W+x]=v; } return o; };
+    const op=pass(pass(pass(pass(m,true,true),true,false),false,true),false,false);
+    const cell=Math.max(8,Math.round(dpi/4)), cw=Math.ceil(W/cell), cnt=new Uint16Array(cw*Math.ceil(H/cell));
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x; if(m[i]&&!op[i]) cnt[Math.floor(y/cell)*cw+Math.floor(x/cell)]++; }
+    const min=cell*2, hot=[]; cnt.forEach((v,i)=>{ if(v>=min) hot.push(i); });
+    if(!hot.length) return {n:0};
+    const ps=Math.min(1,640/W), pv=cv(Math.round(W*ps),Math.round(H*ps)), px=pv.getContext('2d');
+    px.fillStyle='#3a3a3a'; px.fillRect(0,0,pv.width,pv.height); px.drawImage(src,0,0,pv.width,pv.height); px.strokeStyle='#e0322b'; px.lineWidth=2;
+    hot.forEach(i=>{ const x=(i%cw)*cell*ps, y=Math.floor(i/cw)*cell*ps; px.strokeRect(x,y,Math.max(4,cell*ps),Math.max(4,cell*ps)); });
+    return {n:hot.length,img:pv.toDataURL('image/png')}; }
+  catch(e){ console.warn('thin',e); return {n:0}; } }
+
+/* ===== saving ===== */
+let CRC_T=null;
+function crc32(u8){ if(!CRC_T){ CRC_T=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; CRC_T[n]=c>>>0; } }
+  let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+async function pngWithDpi(canvas,dpi){
+  const png=new Uint8Array(await (await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('the art is too big to save here')),'image/png'))).arrayBuffer());
+  const ppm=Math.round(dpi/0.0254), body=new Uint8Array([0x70,0x48,0x59,0x73,ppm>>>24,(ppm>>16)&255,(ppm>>8)&255,ppm&255,ppm>>>24,(ppm>>16)&255,(ppm>>8)&255,ppm&255,1]);
+  const crc=crc32(body), chunk=new Uint8Array(4+body.length+4); chunk.set([0,0,0,9],0); chunk.set(body,4); chunk.set([crc>>>24,(crc>>16)&255,(crc>>8)&255,crc&255],4+body.length);
+  return new Blob([png.slice(0,33),chunk,png.slice(33)],{type:'image/png'}); }
+function outName(ext){ const base=String(S.name||'art').replace(/\.[a-z0-9]+$/i,'').trim(), num=S.order&&S.order.num, w=(+S.widthIn.toFixed(2))+'in';
+  const pre=num&&!base.includes(String(num))?num+' ':'';
+  return pre+base+' - '+w+' '+(ext==='svg'?'vector.svg':(S.res&&S.res.kind==='trace'?'traced ':'')+'300dpi.png'); }
+async function resultBlob(kind){ if(kind==='svg') return new Blob([S.res.svg],{type:'image/svg+xml'}); return pngWithDpi(S.res.canvas,S.res.dpi); }
+async function download(kind){ try{ const b=await resultBlob(kind), u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=outName(kind); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),6e4); S.res.saved=S.res.saved||'downloaded'; paint(); }
+  catch(e){ toast('Could not save it: '+e.message,true); } }
+
+/* ===== Drive (the worker's /drive routes, as Mockup Maker) ===== */
+const dget=async path=>{ const r=await fetch(PROXY+path,{headers:{Authorization:'Bearer '+token()},cache:'no-store'}); const j=await r.json().catch(()=>null); if(r.status===401||r.status===403) throw new Error('the Pine key was refused — check it under ⚙'); return j; };
+const CUST_DIR=/^(client|customer)\s*(provided|supplied|content|art|files)\b/i, WORK_RE=/^working\s*files?$/i, SEPS_RE=/^seps?\b|^separations?\b/i, PROOF_RE=/^(proofs?|for\s+proofs?)$/i;
+const isDir=f=>/folder$/.test(f.mimeType||''), isArt=f=>/\.(png|jpe?g|webp|gif|pdf|ai)$/i.test(f.name||'');
+function orderFolder(sr,n){ const fs=(sr&&sr.folders)||[], nm=f=>String(f.name||'').trim(), N=String(n);
+  const imp=f=>new RegExp('^'+N+'\\s*-?\\s*[A-Za-z]{1,2}$').test(nm(f));
+  return fs.find(f=>new RegExp('^'+N+'\\s+-\\s+\\S').test(nm(f)))||fs.find(f=>!imp(f))||fs[0]; }
+const D={num:'',root:null,path:[],busy:'',err:''};
+async function openOrder(){ const n=$('ordIn').value.trim().replace(/^#/,''); if(!/^\d{3,7}$/.test(n)){ toast('Type the order number (digits only)',true); return; }
+  if(!token()){ Object.assign(D,{num:n,root:null,path:[],busy:'',err:'',needKey:true}); paintDrive(); const k=$('drvKey'); if(k) k.focus(); return; }   // v2: ask here (the ⚙ menu closed on the same tap)
+  D.needKey=false;
+  Object.assign(D,{num:n,root:null,path:[],busy:'Looking up order '+n+'…',err:''}); paintDrive();
+  try{ const sr=await dget('/drive/search?order='+n); if(!sr||!sr.ok||!sr.folders||!sr.folders.length) throw new Error('no Drive folder found for #'+n);
+    const of=orderFolder(sr,n), top=await dget('/drive/list?folder='+encodeURIComponent(of.id)); if(!top||!top.ok) throw new Error((top&&top.error)||'could not open the folder');
+    D.root={id:of.id,name:(top.folder&&top.folder.name)||of.name,files:top.files||[]}; D.path=[D.root];
+    const cust=D.root.files.find(f=>isDir(f)&&CUST_DIR.test(f.name||''));
+    if(cust){ const c=await dget('/drive/list?folder='+encodeURIComponent(cust.id)); if(c&&c.ok) D.path.push({id:cust.id,name:cust.name,files:c.files||[]}); }
+  }catch(e){ D.err=e.message; if(/key was refused/.test(e.message)) D.needKey=true; }
+  D.busy=''; paintDrive(); }
+async function intoFolder(f){ D.busy='Opening '+f.name+'…'; paintDrive();
+  try{ const c=await dget('/drive/list?folder='+encodeURIComponent(f.id)); if(!c||!c.ok) throw new Error((c&&c.error)||'could not open it'); D.path.push({id:f.id,name:f.name,files:c.files||[]}); }
+  catch(e){ toast('Could not open '+f.name+': '+e.message,true); }
+  D.busy=''; paintDrive(); }
+async function pickDriveFile(f){ D.busy='Downloading '+f.name+'…'; paintDrive();
+  try{ const r=await fetch(PROXY+'/drive/file?id='+encodeURIComponent(f.id),{headers:{Authorization:'Bearer '+token()}});
+    if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.code==='too_big'?'it\'s over the download limit — download it from Drive and drop it here':(j.error||'Drive '+r.status)); }
+    const b=await r.blob(); D.busy=''; paintDrive(); S.order={num:D.num,root:D.root,keep:true}; await loadBlob(b,f.name,S.order); }
+  catch(e){ D.busy=''; paintDrive(); toast('Could not open '+f.name+': '+e.message,true); } }
+const THUMB={};
+function thumbOf(f,el){ if(!f.thumb) return; const set=u=>{ if(u){ el.style.backgroundImage=`url("${u}")`; el.textContent=''; } };
+  const k=f.id+'|'+(f.modifiedTime||''); if(!THUMB[k]) THUMB[k]=fetch(PROXY.replace(/\/proxy$/,'')+f.thumb,{headers:{Authorization:'Bearer '+token()}}).then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null);
+  THUMB[k].then(set); }
+function paintDrive(){ const box=$('drv');
+  if(!D.num){ box.innerHTML=''; return; }
+  if(D.needKey){ box.innerHTML=`<div class="up-warn" style="background:#FFFBEA;color:#141412">${D.err?esc(D.err)+'<br>':''}<b>Drive needs the Pine key</b> on this device — the same one as Mockup Maker and the other Pine apps. It's saved here, so this is once per device.</div>
+      <div class="up-line" style="margin-top:8px"><input class="p-input" id="drvKey" type="password" autocomplete="off" placeholder="pat…" aria-label="Pine key"><button class="p-btn p-btn-dark" id="drvKeyGo" type="button">Save &amp; open</button></div>`; return; }
+  if(D.busy&&!D.root){ box.innerHTML=`<p class="hint">${esc(D.busy)}</p>`; return; }
+  if(D.err){ box.innerHTML=`<div class="up-warn">${esc(D.err)}</div>`; return; }
+  const cur=D.path[D.path.length-1], fs=(cur.files||[]).filter(f=>isDir(f)||isArt(f)).sort((a,b)=>isDir(b)-isDir(a)||String(b.modifiedTime||'').localeCompare(String(a.modifiedTime||'')));
+  box.innerHTML=`<div class="up-files"><div class="up-crumbs">${D.path.map((p,i)=>i===D.path.length-1?`<b>${esc(p.name)}</b>`:`<button type="button" data-crumb="${i}">${esc(p.name)}</button> ›`).join(' ')}</div>`
+    +(D.busy?`<p class="hint" style="padding:8px 10px">${esc(D.busy)}</p>`:'')
+    +(fs.length?fs.map((f,i)=>`<button type="button" class="up-file" data-df="${i}"${D.busy?' disabled':''}><span class="th">${isDir(f)?'📁':esc(((f.name||'').match(/\.([a-z]+)$/i)||['',''])[1].toUpperCase())}</span><span class="nm">${esc(f.name)}<br><small>${isDir(f)?'Folder':(f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'')+(f.size?' · '+Math.round(f.size/1024)+' KB':'')}</small></span></button>`).join(''):'<p class="hint" style="padding:8px 10px">No art files or folders here.</p>')+'</div>';
+  box._fs=fs;
+  box.querySelectorAll('[data-df]').forEach(b=>{ const f=fs[+b.dataset.df]; if(!isDir(f)) thumbOf(f,b.querySelector('.th')); }); }
+/* where a result is saved: Seps › working files, else Seps, else Proofs › working files, else Proofs, else the order folder (Mockup Maker v119) */
+async function saveTarget(){ const root=S.order&&S.order.root; if(!root) return null;
+  const top=await dget('/drive/list?folder='+encodeURIComponent(root.id)); const files=(top&&top.ok&&top.files)||root.files||[];
+  const sub=async(dir,re)=>{ const c=await dget('/drive/list?folder='+encodeURIComponent(dir.id)); const f=((c&&c.files)||[]).find(x=>isDir(x)&&re.test(String(x.name||'').trim())); return f?{id:f.id,name:dir.name+' › '+f.name}:null; };
+  const seps=files.find(f=>isDir(f)&&SEPS_RE.test(String(f.name||'').trim()));
+  if(seps){ const s={id:seps.id,name:seps.name}; return (await sub(s,WORK_RE))||s; }
+  const pr=files.find(f=>isDir(f)&&PROOF_RE.test(String(f.name||'').trim()));
+  if(pr){ const p={id:pr.id,name:pr.name}; return (await sub(p,WORK_RE))||p; }
+  return {id:root.id,name:root.name}; }
+async function saveToDrive(kind){ if(!S.res||!S.order) return; const btn=$('saveDrv'); if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
+  try{ const to=await saveTarget(); if(!to) throw new Error('no order folder');
+    const name=outName(kind);
+    if(PRACTICE){ toast('Practice — not saved. It would go to '+to.name+' as "'+name+'"'); S.res.saved='practice'; paint(); return; }
+    const blob=await resultBlob(kind); if(blob.size>25e6) throw new Error('it\'s over 25 MB — download it and put it in Drive by hand');
+    const r=await fetch(`${PROXY}/drive/upload?folder=${encodeURIComponent(to.id)}&name=${encodeURIComponent(name)}`,{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':blob.type||'application/octet-stream'},body:blob});
+    const j=await r.json().catch(()=>null); if(!r.ok||!j||!j.ok) throw new Error((j&&j.error)||('Drive '+r.status));
+    S.res.saved='Drive › '+to.name; toast('Saved to '+S.order.num+' › '+to.name); }
+  catch(e){ toast('Could not save to Drive: '+e.message,true); }
+  paint(); }
+
+/* ===== painting ===== */
+const seg=(id,attr,val)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('is-on',b.dataset[attr]===String(val)));
+function paint(){
+  const has=!!S.canvas; ['cSize','cBg','cInks','cGo'].forEach(id=>$(id).hidden=!has);
+  $('drop').innerHTML=S.src?`<b>${esc(S.name)}</b>${S.src.width} × ${S.src.height} px${S.order?' · from #'+esc(S.order.num):''} · click or drop to change`:'<b>Drop art here</b>or click to choose a file · PNG, JPG, PDF, AI';
+  if(has){
+    if(document.activeElement!==$('wIn')) $('wIn').value=S.widthIn||'';
+    $('wChips').innerHTML=[3.5,4,10,11,12,14,20,22].map(w=>`<button type="button" data-w="${w}" class="${+S.widthIn===w?'is-on':''}">${w}″</button>`).join('');
+    const dpi=curDpi(), hIn=S.widthIn>0?S.widthIn*S.canvas.height/S.canvas.width:0;
+    $('meta').innerHTML=S.widthIn>0?`${S.widthIn}″ × ${+hIn.toFixed(2)}″ · now <b>~${dpi} dpi</b>${S.kind==='pdf'?' (read from the PDF at up to 300 dpi)':''}${S.kind==='shrunk'?' (very big file — read at 50 MP)':''}`
+      +(dpi>=280?'<div class="up-ok">Already about 300 dpi at this size. A trace can still clean up the edges.</div>':dpi<150?`<div class="up-warn">Low-res: ${dpi} dpi at ${S.widthIn}″. Upscale or trace it, then check the edges before seps.</div>`:'')
+      :'<div class="up-warn">Type the print width in inches.</div>';
+    seg('bgSeg','bg',S.bg);
+    paintInks(); paintRes();
+  }
+  seg('vSeg','v',S.view); seg('zSeg','z',S.zoom); seg('bSeg','b',S.back);
+  $('vSeg').querySelector('[data-v="after"]').disabled=!S.res;
+  $('upBtn').disabled=$('trBtn').disabled=!!S.busy||!(S.widthIn>0);
+  $('trSeg').hidden=!(S.res&&S.res.kind==='trace'); if(!$('trSeg').hidden) seg('trSeg','lv',S.res.level);
+  paintOuts(); paintStage(); }
+function paintInks(){ const sc=S.scan, box=$('inks'); if(!sc||!sc.inks.length){ box.innerHTML='<p class="hint">No inks found — is the art all see-through?</p>'; return; }
+  const SI=sc.inks, tg=inkTargets(), live=[...new Set(tg.filter(t=>t>=0))];
+  const warn=sc.blended||sc.photo?`<div class="up-warn"><b>${sc.photo?'Looks like a photo':'Blended colours'}.</b> The upscale snaps every pixel to one of these inks, so gradients and shading will come out flat. Fine for spot-colour art; for a photo, ask for a bigger file.</div>`:'';
+  box.innerHTML=`<p class="up-meta" style="margin:0 0 8px"><b>${live.length} ink${live.length===1?'':'s'}</b> after clean-up${SI.length>live.length?` (${SI.length} colours found; shades and edge halos folded in)`:''}.</p><div class="up-inks">`
+    +SI.map((k,j)=>{ const t=tg[j], self=t===j, opts=['<option value="">'+(self?'Keep':'Keep as is')+'</option>'].concat(SI.map((m,i)=>i!==j&&tg[i]===i?`<option value="${i}"${S.merge[j]===i?' selected':''}>Into ${m.hex}</option>`:'')).concat([`<option value="drop"${S.drop[j]?' selected':''}>Drop (see-through)</option>`]).join('');
+      const why=t<0?'dropped — see-through':self?'':S.merge[j]!=null?'merged into '+SI[t].hex:'folds into '+SI[t].hex+' (an edge shade)';
+      return `<div class="up-ink${t<0?' is-gone':''}"><span class="sw" style="background:${k.hex}"></span><span class="t"><b>${k.hex}</b> · ${k.pct<1?'<1':Math.round(k.pct)}%${why?`<small>${esc(why)}</small>`:''}</span><select data-ink="${j}" aria-label="What happens to ${k.hex}">${opts}</select></div>`; }).join('')+'</div>'+warn
+    +(Object.keys(S.merge).length||Object.keys(S.drop).length?'<button class="p-btn p-btn-quiet" type="button" id="inkReset" style="margin-top:8px">Back to the automatic clean-up</button>':''); }
+function paintRes(){ const r=S.res, box=$('res'); if(!r){ box.innerHTML=''; return; }
+  const what=r.kind==='trace'?`<b>Traced to vector</b> · ${TR_CLEAN[r.level].label} clean-up · ${r.inks} ink${r.inks===1?'':'s'}${r.specks?` · ${r.specks} speck${r.specks===1?'':'s'} cleaned`:''}`:`<b>Upscaled</b> from ~${r.from} dpi to ${r.dpi} dpi · ${r.inks} ink${r.inks===1?'':'s'}`;
+  const thin=r.thin&&r.thin.n?`<div class="up-warn"><b>${r.thin.n} spot${r.thin.n===1?'':'s'} with lines under ~1 pt</b> — they may not hold on screen. <button type="button" class="p-btn p-btn-quiet" id="thinShow" style="min-height:32px">Show where</button><div class="up-thin" id="thinBox" hidden><img alt="Thin lines boxed in red" src="${r.thin.img}"></div></div>`:'<div class="up-ok">No lines under 1 pt found.</div>';
+  box.innerHTML=`<div style="margin-top:12px">${what}${r.capped?' (as big as the browser can hold)':''}.<br><small style="color:#6b6457">${r.canvas.width} × ${r.canvas.height} px · ${(r.ms/1000).toFixed(1)} s</small></div>${thin}
+    <div class="up-acts" style="margin-top:10px"><p class="hint" style="margin:0">Download or save it from the bar above the picture.</p>
+      <button class="p-btn p-btn-quiet" type="button" id="resUndo">Back to the original</button></div>`; }
+function paintOuts(){ const r=S.res, box=$('outs'); if(!r){ box.innerHTML=''; return; }
+  box.innerHTML=`<button class="p-btn p-btn-dark" type="button" id="dlPng">&#8595; PNG 300 dpi</button>`
+    +(r.kind==='trace'?'<button class="p-btn p-btn-dark" type="button" id="dlSvg">&#8595; .svg vector</button>':'')
+    +(S.order?`<button class="p-btn" type="button" id="saveDrv" title="Seps › working files (else Seps, else Proofs)">Save ${r.kind==='trace'?'.svg':'PNG'} to #${esc(S.order.num)} Drive${PRACTICE?' (practice)':''}</button>`:'')
+    +(r.saved&&r.saved!=='downloaded'?`<small style="align-self:center;color:#1f4d16;font-size:13px">✓ ${r.saved==='practice'?'Practice — not saved':esc(r.saved)}</small>`:''); }
+function paintStage(){ const st=$('stage'); st.className='up-stage bg-'+S.back;
+  if(!S.canvas){ if(S.busy){ st.innerHTML=`<div class="up-empty"><div><b>One moment</b>${esc(S.busy)}</div></div>`; } else if(!st.querySelector('.up-empty')) st.innerHTML='<div class="up-empty"><div><b>Upscaler</b>Drop low-res art on the left, or open an order\'s Drive folder.</div></div>'; return; }
+  const show=S.view==='after'&&S.res?S.res.canvas:S.canvas, ref=S.res?S.res.canvas:S.canvas;
+  const keepX=st.scrollLeft, keepY=st.scrollTop;
+  st.innerHTML=''; const c=show; c.className=show===S.canvas&&S.res?'px':'';
+  const availW=st.clientWidth-32, availH=st.clientHeight-32;
+  const dispW=S.zoom==='fit'?Math.min(availW,availH*ref.width/ref.height):ref.width;   // Before and After at the same size, so toggling compares like for like
+  c.style.width=Math.max(1,Math.round(dispW))+'px'; c.style.height='auto';
+  if(show===S.canvas&&S.zoom!=='fit') c.classList.add('px');
+  st.appendChild(c);
+  if(S.busy){ const b=document.createElement('div'); b.className='up-busy'; b.textContent=S.busy; st.appendChild(b); }
+  st.scrollLeft=keepX; st.scrollTop=keepY;
+  $('vInfo').textContent=(S.view==='after'&&S.res?`After · ${S.res.canvas.width} × ${S.res.canvas.height} px (${S.res.dpi} dpi)`:`Before · ${S.canvas.width} × ${S.canvas.height} px (~${curDpi()} dpi)`)+(S.zoom==='1'?' · actual size at 300 dpi':''); }
+
+/* ===== events ===== */
+$('drop').onclick=()=>{ if(!S.busy) $('fileIn').click(); };
+$('drop').onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('drop').click(); } };
+$('fileIn').onchange=e=>{ const f=e.target.files[0]; if(f){ S.order=null; loadBlob(f,f.name,null); } e.target.value=''; };
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{ e.preventDefault(); $('drop').classList.add('is-over'); }));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{ e.preventDefault(); if(t==='drop'||e.target===document.documentElement) $('drop').classList.remove('is-over'); }));
+document.addEventListener('drop',e=>{ const f=e.dataTransfer&&e.dataTransfer.files[0]; if(f&&!S.busy){ S.order=null; loadBlob(f,f.name,null); } });
+$('ordGo').onclick=openOrder; $('ordIn').onkeydown=e=>{ if(e.key==='Enter') openOrder(); };
+function saveDrvKey(){ const v=($('drvKey')&&$('drvKey').value||'').trim(); if(!v) return; store('pine_at_key',v); D.needKey=false; D.err=''; syncMenu(); openOrder(); }
+$('drv').onkeydown=e=>{ if(e.target.id==='drvKey'&&e.key==='Enter') saveDrvKey(); };
+$('drv').onclick=e=>{ if(e.target.id==='drvKeyGo'){ saveDrvKey(); return; } const b=e.target.closest('[data-df],[data-crumb]'); if(!b||D.busy) return;
+  if(b.dataset.crumb!=null){ D.path=D.path.slice(0,+b.dataset.crumb+1); paintDrive(); return; }
+  const f=$('drv')._fs[+b.dataset.df]; if(isDir(f)) intoFolder(f); else pickDriveFile(f); };
+const setW=v=>{ const w=Math.round(parseFloat(String(v).replace(/[^\d.]/g,''))*100)/100; if(!(w>0&&w<200)) return; if(w!==S.widthIn){ S.widthIn=w; S.res=null; S.view='before'; } paint(); };
+$('wIn').onchange=e=>setW(e.target.value); $('wIn').onkeydown=e=>{ if(e.key==='Enter') setW(e.target.value); };
+$('wChips').onclick=e=>{ const b=e.target.closest('[data-w]'); if(b) setW(b.dataset.w); };
+$('bgSeg').onclick=e=>{ const b=e.target.closest('[data-bg]'); if(!b||S.busy||b.dataset.bg===S.bg) return; S.bg=b.dataset.bg; S.view='before'; rebuild(); };
+$('inks').onchange=e=>{ const s=e.target.closest('[data-ink]'); if(!s) return; const j=+s.dataset.ink; delete S.merge[j]; delete S.drop[j];
+  if(s.value==='drop') S.drop[j]=true; else if(s.value!=='') S.merge[j]=+s.value; else if(S.auto[j]!==j) S.merge[j]=j;
+  S.res=null; S.view='before'; paint(); };
+$('inks').onclick=e=>{ if(e.target.id==='inkReset'){ S.merge={}; S.drop={}; S.res=null; S.view='before'; paint(); } };
+$('upBtn').onclick=()=>upscale();
+$('trBtn').onclick=()=>trace(S.res&&S.res.kind==='trace'?S.res.level:'normal');
+$('trSeg').onclick=e=>{ const b=e.target.closest('[data-lv]'); if(b&&!S.busy) trace(b.dataset.lv); };
+$('outs').onclick=e=>{ const id=e.target.id; if(!S.res) return;
+  if(id==='dlPng') download('png'); else if(id==='dlSvg') download('svg'); else if(id==='saveDrv') saveToDrive(S.res.kind==='trace'?'svg':'png'); };
+$('res').onclick=e=>{ const id=e.target.id;
+  if(id==='resUndo'){ S.res=null; S.view='before'; paint(); }
+  else if(id==='thinShow'){ const b=$('thinBox'); b.hidden=!b.hidden; e.target.textContent=b.hidden?'Show where':'Hide'; } };
+$('vSeg').onclick=e=>{ const b=e.target.closest('[data-v]'); if(b&&!b.disabled){ S.view=b.dataset.v; paint(); } };
+$('zSeg').onclick=e=>{ const b=e.target.closest('[data-z]'); if(b){ S.zoom=b.dataset.z; paint(); } };
+$('bSeg').onclick=e=>{ const b=e.target.closest('[data-b]'); if(b){ S.back=b.dataset.b; store('pine_up_bg',S.back); paint(); } };
+document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if((e.key==='b'||e.key==='B')&&S.res){ S.view=S.view==='after'?'before':'after'; paint(); } });
+addEventListener('resize',()=>{ if(S.canvas&&S.zoom==='fit') paintStage(); });
+/* settings */
+function showMenu(on){ $('gear').hidden=!on; $('gearBtn').setAttribute('aria-expanded',on); if(on) syncMenu(); }
+function syncMenu(){ $('tokHint').textContent=token()?'Saved on this computer. Drive works.':'Needed for an order\'s Drive (the same key as Mockup Maker).';
+  $('practicePill').hidden=!PRACTICE; $('practiceHint').textContent=PRACTICE?'On — nothing is saved to Drive':'Off — Save to Drive saves'; $('practiceBtn').textContent=PRACTICE?'Leave practice':'Turn on'; }
+$('gearBtn').onclick=()=>showMenu($('gear').hidden);
+$('tokSave').onclick=()=>{ const v=$('tokIn').value.trim(); if(!v) return; store('pine_at_key',v); $('tokIn').value=''; syncMenu(); toast('Pine key saved'); };
+$('practiceBtn').onclick=()=>{ PRACTICE=!PRACTICE; const u=new URL(location.href); if(PRACTICE) u.searchParams.set('practice','1'); else u.searchParams.delete('practice'); history.replaceState(null,'',u); syncMenu(); paint(); };
+document.addEventListener('click',e=>{ if(!$('gear').hidden&&!e.target.closest('#gear,#gearBtn')) showMenu(false); });
+$('refreshBtn').onclick=async()=>{ try{ if(window.PineUpdate&&PineUpdate.check&&await PineUpdate.check()) return; }catch(e){} toast('This is the newest version'); };
+S.back=store('pine_up_bg')||'checker'; syncMenu(); paint();
+</script>
+<script>if(window.PineUpdate&&PineUpdate.ver)document.getElementById('ver').textContent='v'+PineUpdate.ver;</script>
+</body></html>
