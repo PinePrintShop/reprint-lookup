@@ -255,3 +255,8 @@ Stephen: "would it be possible to edit the refund amount in the Damage log for i
   - Close: an open issue = 2 PATCHes; an approved refund = 1 PATCH.
   - Practice = 0 writes. No buttons on refunds already sent. No page errors.
   - Fixed during testing: a quick-pick now clears an old error message.
+
+## 2026-12-10 · 11068 "needs approval" with no Approve button (data fix, no new version)
+- 11068 had two refund issues on the same line, logged a second apart on Nov 11. The $14.91 one (3 pcs, Print Team) was approved and sent to the bookkeeper on Dec 7. The **$24.84 one** (5 pcs, Other team: Jawn, Dryer Grease) was never approved. The Dec 8 backlog cleanup (issues before Nov 12) set it to Resolved anyway.
+- The app counts every unapproved refund as "needs approval" but only shows Approve on issues that aren't Resolved or Completed, so it was stuck. It was the only issue in the base in that state.
+- **Fix:** set that one issue's Status back to Awaiting Review. Nothing watches Order Issue Status, so nothing was sent. Stephen decides in the Damage Log: Approve (sends finance an additional $24.84 request) or Close · handled outside.
