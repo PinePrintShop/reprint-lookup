@@ -26,3 +26,9 @@ Stephen: "can we look at making the upscaler a stand alone app for the art dept 
   - The trace (Normal, then Clean) gave an .svg 12 × 7.5 in with 3 ink groups.
   - Drive: order search → Client Provided → file opened. The save went to Seps › working files (1 upload). Practice: 0 uploads.
   - No page errors (only the blocked Google Fonts in the test).
+
+## 2026-12-15 · v2: Open works on a phone
+Stephen: "Open doesn't work in mobile for the drive".
+- **Cause:** with no Pine key saved on that device, Open opened the ⚙ settings, and the same tap's "click outside closes the menu" shut them again, so nothing seemed to happen. The art computers have the key, so they weren't affected.
+- **Fix:** the Drive box itself says "Drive needs the Pine key on this device" with a key box and **Save & open**. It saves the key on that device and opens the order. A refused key shows the same box with the error.
+- **Tested:** iPhone 13 with no key: the box shows, Save & open lists the order's files, and the key is saved. With a key it opens straight away. The desktop run (upscale, trace, Drive save) passes as in v1.
